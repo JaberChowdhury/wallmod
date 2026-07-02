@@ -229,11 +229,19 @@ impl FontCollection {
     pub fn new<S: AsRef<str>>(font_list: &[(S, f32)]) -> Result<Self, FontError> {
         let mut fonts = vec![];
         for (name, size) in font_list {
-            let name = name.as_ref();
-            match ImageFont::new(name, *size) {
+            match ImageFont::new(name.as_ref(), *size) {
                 Ok(font) => fonts.push(font),
-                Err(err) => eprintln!("[error] Error occurs when load font `{}`: {}", name, err),
+                Err(e) => {
+                    eprintln!(
+                        "[error] Error occurs when load font `{}`: {}",
+                        name.as_ref(),
+                        e
+                    );
+                },
             }
+        }
+        if fonts.is_empty() {
+            fonts.push(ImageFont::default());
         }
         Ok(Self { fonts })
     }

@@ -315,10 +315,8 @@ impl WallmodView {
                 if let Some(color) = hsla {
                     let rgba = gpui::Rgba::from(*color);
                     if let Some(idx) = this.app.selected_color_idx {
-                        if let crate::app::state::ThemeSource::CustomPalette(
-                            _,
-                            ref mut colors,
-                        ) = this.app.current_theme
+                        if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) =
+                            this.app.current_theme
                         {
                             if let Some(c) = colors.get_mut(idx) {
                                 c[0] = (rgba.r * 255.0) as u8;
@@ -781,7 +779,7 @@ impl WallmodView {
     pub fn open_image_from_path(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             let path_clone = path.clone();
-            let res = crate::backend::runtime::spawn_blocking(move || {
+            let res = backend::runtime::spawn_blocking(move || {
                 crate::app::helpers::open_image(&path_clone)
             })
             .await;

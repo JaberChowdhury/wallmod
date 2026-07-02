@@ -4,7 +4,7 @@
 // acts as the centralized design system updating all components globally.
 
 pub mod app;
-pub mod backend;
+
 pub mod modules;
 pub mod render;
 pub mod ui;
@@ -50,7 +50,7 @@ impl AssetSource for AppAssets {
 /// Main bootloader launching GPUI desktop application.
 fn main() {
     let assets = AppAssets {
-        base: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets"),
+        base: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets"),
     };
 
     gpui_platform::application()
@@ -59,7 +59,7 @@ fn main() {
             gpui_component::init(cx);
             gpui_component::Theme::change(gpui_component::ThemeMode::Dark, None, cx);
 
-            let font_bytes = include_bytes!("../fonts/Iceberg-Regular.ttf");
+            let font_bytes = include_bytes!("../../../fonts/Iceberg-Regular.ttf");
             let _ = cx.text_system().add_fonts(vec![Cow::Borrowed(font_bytes)]);
 
             let theme = gpui_component::Theme::global_mut(cx);

@@ -602,7 +602,7 @@ pub fn render_workspace(
                                                                         view.app.state = crate::app::AppState::Loading(0.2, "Loading full image...".to_string());
                                                                         cx.notify();
                                                                     });
-                                                                    let res = crate::backend::runtime::spawn_blocking({ let p = p.clone(); move || crate::app::helpers::open_image(&p) }).await;
+                                                                    let res = backend::runtime::spawn_blocking({ let p = p.clone(); move || crate::app::helpers::open_image(&p) }).await;
                                                                     match res {
                                                                         Ok(Ok(dyn_img)) => {
                                                                             let _ = this.update(cx, |view, cx| {
@@ -711,7 +711,7 @@ pub fn render_workspace(
                                                 })))
                                                 .child(Button::new("btn_pipe_clear").disabled(is_loading).child(gpui::svg().path("close.svg").size_4().text_color(gpui::Rgba { r: 0.9, g: 0.2, b: 0.2, a: 1.0 })).tooltip("Reset Chain").small().outline().cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
                                                     let init = crate::app::state::ThemeSource::Preset("Default".to_string());
-                                                    this.app.theme_chain = vec![crate::app::state::ThemeChainNode { id: 1, op: crate::app::state::PipelineOp::Theme(init.clone(), 1.0), theme: init.clone(), enabled: true, bit_depth: crate::app::state::BitDepthStyle::Bit32 }];
+                                                    this.app.theme_chain = vec![crate::app::state::ThemeChainNode { id: 1, op: crate::app::state::PipelineOp::Theme(init.clone(), 1.0), theme: init.clone(), enabled: true, bit_depth: backend::types::BitDepthStyle::Bit32 }];
                                                     this.app.current_theme = init;
                                                     this.app.selected_preset = Some("Default".to_string());
                                                     this.trigger_node_processing(cx, "Resetting chain...");
@@ -888,16 +888,16 @@ pub fn render_workspace(
                                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("Color Style: {}", nbd.display_name())))
                                                 .child(
                                                     h_flex().gap_1().w_full().pt_1()
-                                                        .child(Button::new(format!("bd32_{}", nid)).disabled(is_loading).child("32b").small().flex_1().selected(nbd == crate::app::state::BitDepthStyle::Bit32).cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
-                                                            if let Some(n) = this.app.theme_chain.iter_mut().find(|x| x.id == nid) { n.bit_depth = crate::app::state::BitDepthStyle::Bit32; }
+                                                        .child(Button::new(format!("bd32_{}", nid)).disabled(is_loading).child("32b").small().flex_1().selected(nbd == backend::types::BitDepthStyle::Bit32).cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
+                                                            if let Some(n) = this.app.theme_chain.iter_mut().find(|x| x.id == nid) { n.bit_depth = backend::types::BitDepthStyle::Bit32; }
                                                             this.trigger_node_processing(cx, "Updating node bit depth...");
                                                         })))
-                                                        .child(Button::new(format!("bd16_{}", nid)).disabled(is_loading).child("16b").small().flex_1().selected(nbd == crate::app::state::BitDepthStyle::Bit16).cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
-                                                            if let Some(n) = this.app.theme_chain.iter_mut().find(|x| x.id == nid) { n.bit_depth = crate::app::state::BitDepthStyle::Bit16; }
+                                                        .child(Button::new(format!("bd16_{}", nid)).disabled(is_loading).child("16b").small().flex_1().selected(nbd == backend::types::BitDepthStyle::Bit16).cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
+                                                            if let Some(n) = this.app.theme_chain.iter_mut().find(|x| x.id == nid) { n.bit_depth = backend::types::BitDepthStyle::Bit16; }
                                                             this.trigger_node_processing(cx, "Updating node bit depth...");
                                                         })))
-                                                        .child(Button::new(format!("bd8_{}", nid)).disabled(is_loading).child("8b").small().flex_1().selected(nbd == crate::app::state::BitDepthStyle::Bit8).cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
-                                                            if let Some(n) = this.app.theme_chain.iter_mut().find(|x| x.id == nid) { n.bit_depth = crate::app::state::BitDepthStyle::Bit8; }
+                                                        .child(Button::new(format!("bd8_{}", nid)).disabled(is_loading).child("8b").small().flex_1().selected(nbd == backend::types::BitDepthStyle::Bit8).cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
+                                                            if let Some(n) = this.app.theme_chain.iter_mut().find(|x| x.id == nid) { n.bit_depth = backend::types::BitDepthStyle::Bit8; }
                                                             this.trigger_node_processing(cx, "Updating node bit depth...");
                                                         })))
                                                 )
@@ -1065,14 +1065,14 @@ pub fn render_workspace(
                                                                 ]
                                                             });
                                                             let inputs = view.shader_inputs.get(&nid).unwrap().clone();
-                                                            let labels = crate::backend::shaders::get_shader_param_labels(&name_clone);
+                                                            let labels = backend::shaders::get_shader_param_labels(&name_clone);
                                                             v_flex().w_full().gap_2()
                                                                 .child(
                                                                     Button::new(format!("dd_shader_{}", nid)).disabled(is_loading)
                                                                         .label(name_clone.clone())
                                                                         .small().outline()
                                                                         .dropdown_menu({ let ve = ve.clone(); move |mut menu, window, _| {
-                                                                            for (preset_name, _) in crate::backend::shaders::SHADER_PRESETS {
+                                                                            for (preset_name, _) in backend::shaders::SHADER_PRESETS {
                                                                                 let preset = preset_name.to_string();
                                                                                 let ve = ve.clone();
                                                                                 menu = menu.item(

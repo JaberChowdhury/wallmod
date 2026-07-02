@@ -1,51 +1,18 @@
-[package]
-name = "wallmod"
-version = "0.1.4"
-edition = "2021"
-authors = ["JaberChowdhury <jaberhc2002@gmail.com>"]
-description = "Wallpaper Theme Changer - A production-ready desktop Linux image customization application built with GPUI and gpui-component."
+[workspace]
+members = [
+    "crates/wallmod",
+    "crates/ui",
+    "crates/backend",
+]
+default-members = ["crates/wallmod"]
+resolver = "2"
 
-[dependencies]
-chrono = "0.4.45"
+[workspace.dependencies]
 gpui = { git = "https://github.com/zed-industries/zed", rev = "1d217ee39d381ac101b7cf49d3d22451ac1093fe" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d217ee39d381ac101b7cf49d3d22451ac1093fe", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 gpui-component = { git = "https://github.com/longbridge/gpui-component" }
-image = { version = "0.25", features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "tga", "ico", "hdr", "exr", "qoi", "pnm", "avif"] }
-kmeans_colors = "0.7.1"
-lutgen-palettes = "0.4.2"
-oxipng = "10.1.1"
-palette = "0.7.6"
-rayon = "1.10"
-rfd = "0.17"
-tokio = { version = "1.0", features = ["full"] }
-wallpaper = "3.2.0"
 anyhow = "1.0.103"
-lutgen = "0.15.0"
-wgpu = "0.19"
-pollster = "0.3"
-bytemuck = "1.25.0"
-futures-intrusive = "0.5.0"
-syntect = "5.3.0"
-
-[target.'cfg(target_os = "linux")'.dependencies]
-silicon = { path = "silicon_fork", default-features = false, features = ["harfbuzz", "anyhow"] }
-
-[target.'cfg(not(target_os = "linux"))'.dependencies]
-silicon = { path = "silicon_fork", default-features = false, features = ["anyhow"] }
-
-[features]
-lutgen = []
-
-[package.metadata.deb]
-maintainer = "Jaber <jaberhc2002@gmail.com>"
-copyright = "2026 Jaber"
-depends = "$auto"
-extended-description = "Wallpaper Theme Changer - A production-ready desktop Linux image customization application."
-section = "utility"
-priority = "optional"
-assets = [
-    ["target/release/wallmod", "usr/bin/", "755"],
-]
+tokio = { version = "1.0", features = ["full"] }
 
 [profile.release]
 strip = true
@@ -53,3 +20,6 @@ opt-level = "z"
 lto = true
 codegen-units = 1
 panic = "abort"
+
+[patch.crates-io]
+pathfinder_simd = { version = "0.5.4", git = "https://github.com/servo/pathfinder" }

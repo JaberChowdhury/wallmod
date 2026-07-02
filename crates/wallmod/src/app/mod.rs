@@ -80,7 +80,7 @@ pub struct WallmodApp {
     pub export_dir: Option<PathBuf>,
     pub theme_chain: Vec<crate::app::state::ThemeChainNode>,
     pub chaining_mode: bool,
-    pub global_bit_depth: crate::app::state::BitDepthStyle,
+    pub global_bit_depth: backend::types::BitDepthStyle,
     pub sys_ram_percent: f32,
     pub sys_cpu_threads: Vec<f32>,
     pub sys_last_cpu_ticks: Vec<(u64, u64)>,
@@ -193,10 +193,10 @@ impl WallmodApp {
                 op: crate::app::state::PipelineOp::Theme(initial_theme.clone(), 1.0),
                 theme: initial_theme,
                 enabled: true,
-                bit_depth: crate::app::state::BitDepthStyle::Bit32,
+                bit_depth: backend::types::BitDepthStyle::Bit32,
             }],
             chaining_mode: false,
-            global_bit_depth: crate::app::state::BitDepthStyle::Bit32,
+            global_bit_depth: backend::types::BitDepthStyle::Bit32,
             sys_ram_percent: 0.0,
             sys_cpu_threads: Vec::new(),
             sys_last_cpu_ticks: Vec::new(),
@@ -311,7 +311,7 @@ impl WallmodApp {
         pixel_sort_enabled: bool,
         theme_chain: Vec<crate::app::state::ThemeChainNode>,
         chaining_mode: bool,
-        global_bit_depth: crate::app::state::BitDepthStyle,
+        global_bit_depth: backend::types::BitDepthStyle,
         algorithm: RemapAlgorithm,
         preserve_luma: bool,
         hald_level: u8,
@@ -346,22 +346,19 @@ impl WallmodApp {
                                 processed_dyn = processed_dyn.blur(blur_sigma);
                             }
                             let mut rgba_bit = processed_dyn.to_rgba8();
-                            crate::backend::bit_depth::apply_bit_depth(
-                                &mut rgba_bit,
-                                global_bit_depth,
-                            );
+                            backend::bit_depth::apply_bit_depth(&mut rgba_bit, global_bit_depth);
                             processed_dyn = image::DynamicImage::ImageRgba8(rgba_bit);
                             if dither_enabled {
                                 let palette_colors = current_theme.get_shades();
                                 if !palette_colors.is_empty() {
-                                    processed_dyn = crate::backend::dither::apply_floyd_steinberg(
+                                    processed_dyn = backend::dither::apply_floyd_steinberg(
                                         &processed_dyn,
                                         &palette_colors,
                                     );
                                 }
                             }
                             if seam_carve_target > 0 && seam_carve_target < processed_dyn.width() {
-                                processed_dyn = crate::backend::seam_carve::carve_width(
+                                processed_dyn = backend::seam_carve::carve_width(
                                     &processed_dyn,
                                     seam_carve_target,
                                     |_, _| {},
@@ -369,7 +366,7 @@ impl WallmodApp {
                             }
                             if pixel_sort_enabled {
                                 processed_dyn =
-                                    crate::backend::pixel_sort::apply_pixel_sort(&processed_dyn);
+                                    backend::pixel_sort::apply_pixel_sort(&processed_dyn);
                             }
                             let histogram =
                                 crate::modules::histogram::compute_histogram(&processed_dyn).ok();
@@ -477,14 +474,12 @@ impl WallmodApp {
                     crate::app::state::PipelineOp::Dither => {
                         let shades = current_theme.get_shades();
                         if !shades.is_empty() {
-                            current_dyn = crate::backend::dither::apply_floyd_steinberg(
-                                &current_dyn,
-                                &shades,
-                            );
+                            current_dyn =
+                                backend::dither::apply_floyd_steinberg(&current_dyn, &shades);
                         }
                     },
                     crate::app::state::PipelineOp::PixelSort => {
-                        current_dyn = crate::backend::pixel_sort::apply_pixel_sort(&current_dyn);
+                        current_dyn = backend::pixel_sort::apply_pixel_sort(&current_dyn);
                     },
                     crate::app::state::PipelineOp::Gowall(tool, params) => {
                         let temp_in = std::env::temp_dir().join("wallmod_gowall_pipe_in.png");
@@ -550,10 +545,10 @@ impl WallmodApp {
                         }
                     },
                     crate::app::state::PipelineOp::Shader(name, params) => {
-                        if let Some(shader_source) = crate::backend::shaders::get_shader(name) {
+                        if let Some(shader_source) = backend::shaders::get_shader(name) {
                             let rgba = current_dyn.to_rgba8();
                             let processed = pollster::block_on(async {
-                                crate::backend::shader_pipeline::run_compute_shader(
+                                backend::shader_pipeline::run_compute_shader(
                                     &rgba,
                                     shader_source,
                                     *params,
@@ -566,23 +561,20 @@ impl WallmodApp {
                         }
                     },
                 }
-                if node.bit_depth != crate::app::state::BitDepthStyle::Bit32 {
+                if node.bit_depth != backend::types::BitDepthStyle::Bit32 {
                     let mut buf = current_dyn.to_rgba8();
-                    crate::backend::bit_depth::apply_bit_depth(&mut buf, node.bit_depth);
+                    backend::bit_depth::apply_bit_depth(&mut buf, node.bit_depth);
                     current_dyn = image::DynamicImage::ImageRgba8(buf);
                 }
             }
-            if global_bit_depth != crate::app::state::BitDepthStyle::Bit32 {
+            if global_bit_depth != backend::types::BitDepthStyle::Bit32 {
                 let mut buf = current_dyn.to_rgba8();
-                crate::backend::bit_depth::apply_bit_depth(&mut buf, global_bit_depth);
+                backend::bit_depth::apply_bit_depth(&mut buf, global_bit_depth);
                 current_dyn = image::DynamicImage::ImageRgba8(buf);
             }
             if seam_carve_target > 0 && seam_carve_target < current_dyn.width() {
-                current_dyn = crate::backend::seam_carve::carve_width(
-                    &current_dyn,
-                    seam_carve_target,
-                    |_, _| {},
-                );
+                current_dyn =
+                    backend::seam_carve::carve_width(&current_dyn, seam_carve_target, |_, _| {});
             }
             current_dyn
         } else {
@@ -605,7 +597,7 @@ impl WallmodApp {
                     },
                 }
             }
-            crate::backend::bit_depth::apply_bit_depth(&mut rgba, global_bit_depth);
+            backend::bit_depth::apply_bit_depth(&mut rgba, global_bit_depth);
 
             let mut processed_dyn = image::DynamicImage::ImageRgba8(rgba);
             if !photoshop_params.is_neutral() {
@@ -622,21 +614,16 @@ impl WallmodApp {
             if dither_enabled {
                 let palette_colors = current_theme.get_shades();
                 if !palette_colors.is_empty() {
-                    processed_dyn = crate::backend::dither::apply_floyd_steinberg(
-                        &processed_dyn,
-                        &palette_colors,
-                    );
+                    processed_dyn =
+                        backend::dither::apply_floyd_steinberg(&processed_dyn, &palette_colors);
                 }
             }
             if seam_carve_target > 0 && seam_carve_target < processed_dyn.width() {
-                processed_dyn = crate::backend::seam_carve::carve_width(
-                    &processed_dyn,
-                    seam_carve_target,
-                    |_, _| {},
-                );
+                processed_dyn =
+                    backend::seam_carve::carve_width(&processed_dyn, seam_carve_target, |_, _| {});
             }
             if pixel_sort_enabled {
-                processed_dyn = crate::backend::pixel_sort::apply_pixel_sort(&processed_dyn);
+                processed_dyn = backend::pixel_sort::apply_pixel_sort(&processed_dyn);
             }
             processed_dyn
         };
@@ -681,7 +668,7 @@ impl WallmodApp {
         let Some(dyn_img) = self.processed_dyn.as_ref().or(self.base_image_dyn.as_ref()) else {
             return Ok(());
         };
-        let carved = crate::backend::seam_carve::carve_width(dyn_img, target_width, |_, _| {});
+        let carved = backend::seam_carve::carve_width(dyn_img, target_width, |_, _| {});
         let histogram = crate::modules::histogram::compute_histogram(&carved).ok();
         let wcag_contrast = crate::app::helpers::compute_wcag_contrast(&carved);
         static PREVIEW_COUNTER: std::sync::atomic::AtomicUsize =

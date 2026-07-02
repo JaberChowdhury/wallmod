@@ -82,7 +82,7 @@ pub async fn apply_photoshop_async(
     img: DynamicImage,
     params: PhotoshopParams,
 ) -> Result<DynamicImage, String> {
-    crate::backend::runtime::spawn_blocking(move || apply_photoshop_sync(img, params))
+    backend::runtime::spawn_blocking(move || apply_photoshop_sync(img, params))
         .await
         .map_err(|e| format!("Join error: {}", e))
 }

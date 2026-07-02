@@ -281,7 +281,7 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                 )
                 .child(
                     Button::new("wv_gowall_hdr")
-                        .child(gpui::svg().path("wand.svg").size_4().text_color(
+                        .child(gpui::svg().path("star.svg").size_4().text_color(
                             if view.app.workspace_view == crate::app::state::WorkspaceView::Gowall {
                                 cx.theme().secondary
                             } else {
@@ -352,7 +352,7 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                 )
                 .child(
                     Button::new("cat_code_render")
-                        .child(gpui::svg().path("code.svg").size_4().text_color(
+                        .child(gpui::svg().path("square-terminal.svg").size_4().text_color(
                             if sidebar_tab == SidebarTab::CodeRender {
                                 cx.theme().secondary
                             } else {

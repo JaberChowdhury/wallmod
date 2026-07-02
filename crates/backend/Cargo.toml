@@ -1,0 +1,23 @@
+[package]
+name = "backend"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+image = { version = "0.25", features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "tga", "ico", "hdr", "exr", "qoi", "pnm", "avif"] }
+lutgen = "0.15.0"
+rayon = "1.10"
+wallpaper = "3.2.0"
+wgpu = "0.19"
+pollster = "0.3"
+bytemuck = "1.25.0"
+futures-intrusive = "0.5.0"
+syntect = "5.3.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+silicon = { path = "../../silicon_fork", default-features = false, features = ["harfbuzz", "anyhow"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+silicon = { path = "../../silicon_fork", default-features = false, features = ["anyhow"] }

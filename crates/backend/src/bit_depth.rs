@@ -1,6 +1,6 @@
 //! Bit-depth color quantization engine supporting 8-bit, 16-bit, and 32-bit styles.
 
-use crate::app::state::BitDepthStyle;
+use crate::types::BitDepthStyle;
 use image::RgbaImage;
 use rayon::prelude::*;
 

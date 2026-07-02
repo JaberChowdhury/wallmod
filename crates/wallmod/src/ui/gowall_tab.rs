@@ -251,7 +251,7 @@ fn execute_gowall_cmd(
 
     view.app.gowall_state.is_processing = true;
     cx.spawn(async move |this, cx| {
-        let res = crate::backend::gowall_cli::run_gowall_command(final_args).await;
+        let res = backend::gowall_cli::run_gowall_command(final_args).await;
 
         let _ = this.update(cx, |this: &mut WallmodView, cx| {
             this.app.gowall_state.is_processing = false;
@@ -651,26 +651,24 @@ fn render_daily_panel(
                     this.app.gowall_state.is_processing = true;
                     cx.notify();
                     cx.spawn(async move |this, cx| {
-                        let url_res = crate::backend::gowall_cli::run_gowall_command(vec![
-                            "daily-url".to_string(),
-                        ])
-                        .await;
+                        let url_res =
+                            backend::gowall_cli::run_gowall_command(vec!["daily-url".to_string()])
+                                .await;
 
                         if let Ok(url_path) = url_res {
                             let url_str = url_path.to_string_lossy().to_string();
                             if !url_str.is_empty() {
                                 let out_path = std::env::temp_dir().join("wallmod_daily.jpg");
                                 let out_path_clone = out_path.clone();
-                                let download_res =
-                                    crate::backend::runtime::spawn_blocking(move || {
-                                        std::process::Command::new("curl")
-                                            .arg("-sL")
-                                            .arg("-o")
-                                            .arg(&out_path_clone)
-                                            .arg(&url_str)
-                                            .status()
-                                    })
-                                    .await;
+                                let download_res = backend::runtime::spawn_blocking(move || {
+                                    std::process::Command::new("curl")
+                                        .arg("-sL")
+                                        .arg("-o")
+                                        .arg(&out_path_clone)
+                                        .arg(&url_str)
+                                        .status()
+                                })
+                                .await;
 
                                 if let Ok(Ok(status)) = download_res {
                                     if status.success() {

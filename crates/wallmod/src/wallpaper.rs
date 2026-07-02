@@ -12,7 +12,7 @@ pub async fn set_wallpaper_async(
     display: String,
     backend: String,
 ) -> Result<PathBuf, String> {
-    crate::backend::runtime::spawn_blocking(move || {
+    backend::runtime::spawn_blocking(move || {
         let path_str = path.to_string_lossy().to_string();
 
         let run_swww = || {
@@ -133,7 +133,7 @@ pub async fn process_blur(
     img: image::DynamicImage,
     sigma: f32,
 ) -> Result<(Vec<u8>, u32, u32, image::DynamicImage), String> {
-    crate::backend::runtime::spawn_blocking(move || {
+    backend::runtime::spawn_blocking(move || {
         let blurred_buffer = image::imageops::blur(&img, sigma);
         let blurred_dyn = image::DynamicImage::ImageRgba8(blurred_buffer);
         let rgba = blurred_dyn.to_rgba8();

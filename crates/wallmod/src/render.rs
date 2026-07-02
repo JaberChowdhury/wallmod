@@ -40,7 +40,8 @@ pub fn render_code_to_image(
 
     let custom_theme;
     let theme = if theme_name == "Custom Preset" {
-        let bg = favorites.first()
+        let bg = favorites
+            .first()
             .cloned()
             .unwrap_or_else(|| "#1e1e1e".to_string());
         let fg = favorites
@@ -118,7 +119,8 @@ pub fn render_code_to_image(
             .trim_start_matches("gradient:")
             .split(',')
             .collect();
-        let c1 = parts.first()
+        let c1 = parts
+            .first()
             .unwrap_or(&"#ff0000")
             .to_rgba()
             .unwrap_or_else(|_| "#abb8c3".to_rgba().unwrap());

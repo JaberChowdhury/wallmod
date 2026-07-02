@@ -1,6 +1,6 @@
 //! Universal Config Exporter trait and concrete implementations for terminal synchronization.
 
-use crate::backend::error::AppError;
+use crate::error::AppError;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;

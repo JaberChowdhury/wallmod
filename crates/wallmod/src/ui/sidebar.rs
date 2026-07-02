@@ -381,7 +381,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                                     view.app.state = crate::app::AppState::Loading(0.2, "Reading image file...".to_string());
                                                                     cx.notify();
                                                                 });
-                                                                let res = crate::backend::runtime::spawn_blocking(move || crate::app::helpers::open_image(&path)).await;
+                                                                let res = backend::runtime::spawn_blocking(move || crate::app::helpers::open_image(&path)).await;
                                                                 match res {
                                                                     Ok(Ok(dyn_img)) => {
                                                                         let _ = this.update(cx, |view, cx| {
@@ -463,14 +463,14 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                             .child(div().text_sm().font_bold().child("Retro Bit-Depth & Style"))
                                                             .child(
                                                                 h_flex().gap_1().w_full()
-                                                                    .child(Button::new("bd_32").disabled(is_loading).child(gpui::svg().path("monitor.svg").size_4().text_color(cx.theme().primary)).child("32-bit").small().flex_1().selected(bit_depth == crate::app::state::BitDepthStyle::Bit32).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                                        this.app.global_bit_depth = crate::app::state::BitDepthStyle::Bit32; this.trigger_async_processing(cx, "Setting 32-bit color...");
+                                                                    .child(Button::new("bd_32").disabled(is_loading).child(gpui::svg().path("monitor.svg").size_4().text_color(cx.theme().primary)).child("32-bit").small().flex_1().selected(bit_depth == backend::types::BitDepthStyle::Bit32).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
+                                                                        this.app.global_bit_depth = backend::types::BitDepthStyle::Bit32; this.trigger_async_processing(cx, "Setting 32-bit color...");
                                                                     })))
-                                                                    .child(Button::new("bd_16").disabled(is_loading).child(gpui::svg().path("cpu.svg").size_4().text_color(cx.theme().primary)).child("16-bit").small().flex_1().selected(bit_depth == crate::app::state::BitDepthStyle::Bit16).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                                        this.app.global_bit_depth = crate::app::state::BitDepthStyle::Bit16; this.trigger_async_processing(cx, "Applying 16-bit High Color...");
+                                                                    .child(Button::new("bd_16").disabled(is_loading).child(gpui::svg().path("cpu.svg").size_4().text_color(cx.theme().primary)).child("16-bit").small().flex_1().selected(bit_depth == backend::types::BitDepthStyle::Bit16).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
+                                                                        this.app.global_bit_depth = backend::types::BitDepthStyle::Bit16; this.trigger_async_processing(cx, "Applying 16-bit High Color...");
                                                                     })))
-                                                                    .child(Button::new("bd_8").disabled(is_loading).child(gpui::svg().path("layers.svg").size_4().text_color(cx.theme().primary)).child("8-bit").small().flex_1().selected(bit_depth == crate::app::state::BitDepthStyle::Bit8).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                                        this.app.global_bit_depth = crate::app::state::BitDepthStyle::Bit8; this.trigger_async_processing(cx, "Applying 8-bit VGA style...");
+                                                                    .child(Button::new("bd_8").disabled(is_loading).child(gpui::svg().path("layers.svg").size_4().text_color(cx.theme().primary)).child("8-bit").small().flex_1().selected(bit_depth == backend::types::BitDepthStyle::Bit8).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
+                                                                        this.app.global_bit_depth = backend::types::BitDepthStyle::Bit8; this.trigger_async_processing(cx, "Applying 8-bit VGA style...");
                                                                     })))
                                                             )
                                                             .child(
@@ -754,7 +754,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                         let trans = this.app.swww_transition.clone();
                                         let disp = this.app.target_display.clone();
                                         let be = this.app.wallpaper_backend.code();
-                                        drop(crate::backend::runtime::spawn_blocking(move || {
+                                        drop(backend::runtime::spawn_blocking(move || {
                                             if be == "feh" || be == "auto" {
                                                 std::process::Command::new("feh").arg("--bg-fill").arg(&p).spawn().ok();
                                             }

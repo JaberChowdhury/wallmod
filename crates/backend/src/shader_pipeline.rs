@@ -184,7 +184,7 @@ mod tests {
     #[tokio::test]
     async fn test_shader_compilation_and_execution() {
         let img = RgbaImage::new(100, 100);
-        let shader = crate::backend::shaders::get_shader("CRT Scanlines").unwrap();
+        let shader = crate::shaders::get_shader("CRT Scanlines").unwrap();
         let res = run_compute_shader(&img, shader, [1.0, 1.0, 1.0, 1.0]).await;
         assert!(res.is_some(), "Shader pipeline failed!");
     }

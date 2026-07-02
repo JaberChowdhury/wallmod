@@ -1,4 +1,5 @@
 //! Core state models and enumerations for wallmod.
+pub use backend::types::{BitDepthStyle, RemapAlgorithm};
 
 use std::path::PathBuf;
 
@@ -46,31 +47,6 @@ pub const SWWW_TRANSITIONS: &[&str] = &["wipe", "wave", "grow", "outer", "random
 
 /// Available display target options.
 pub const TARGET_DISPLAYS: &[&str] = &["All Displays", "DP-1", "HDMI-A-1", "eDP-1"];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RemapAlgorithm {
-    Gaussian,
-    Shepard,
-    NearestNeighbor,
-}
-
-impl RemapAlgorithm {
-    pub const ALL: &[RemapAlgorithm] = &[
-        RemapAlgorithm::Gaussian,
-        RemapAlgorithm::Shepard,
-        RemapAlgorithm::NearestNeighbor,
-    ];
-}
-
-impl std::fmt::Display for RemapAlgorithm {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            RemapAlgorithm::Gaussian => write!(f, "Gaussian (Smooth)"),
-            RemapAlgorithm::Shepard => write!(f, "Shepard RBF (Sharp)"),
-            RemapAlgorithm::NearestNeighbor => write!(f, "Nearest Neighbor (8-bit)"),
-        }
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppTab {
@@ -204,42 +180,6 @@ impl ThemeSource {
             ]);
         }
         shades
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BitDepthStyle {
-    Bit32,
-    Bit16,
-    Bit8,
-}
-
-impl BitDepthStyle {
-    pub const ALL: &[BitDepthStyle] = &[
-        BitDepthStyle::Bit32,
-        BitDepthStyle::Bit16,
-        BitDepthStyle::Bit8,
-    ];
-    pub fn display_name(&self) -> &'static str {
-        match self {
-            BitDepthStyle::Bit32 => "32-bit (True Color)",
-            BitDepthStyle::Bit16 => "16-bit (High Color)",
-            BitDepthStyle::Bit8 => "8-bit (VGA Posterized)",
-        }
-    }
-    pub fn to_code(&self) -> &'static str {
-        match self {
-            Self::Bit32 => "Bit32",
-            Self::Bit16 => "Bit16",
-            Self::Bit8 => "Bit8",
-        }
-    }
-    pub fn from_code(code: &str) -> Self {
-        match code {
-            "Bit16" => Self::Bit16,
-            "Bit8" => Self::Bit8,
-            _ => Self::Bit32,
-        }
     }
 }
 

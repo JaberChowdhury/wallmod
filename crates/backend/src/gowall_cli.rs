@@ -5,7 +5,7 @@ use std::path::PathBuf;
 /// `args` are the command-line arguments to pass.
 /// Returns the PathBuf parsed from stdout on success, or the stderr String on failure.
 pub async fn run_gowall_command(args: Vec<String>) -> Result<PathBuf, String> {
-    crate::backend::runtime::spawn_blocking(move || {
+    crate::runtime::spawn_blocking(move || {
         // Locate the gowall binary which is placed in the same directory as the wallmod executable
         // by our build.rs script.
         let mut exe_path = env::current_exe().map_err(|e| e.to_string())?;
