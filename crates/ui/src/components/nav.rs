@@ -1,4 +1,3 @@
-use gpui::*;
 
 pub struct NavPill {
     pub tabs: Vec<String>,

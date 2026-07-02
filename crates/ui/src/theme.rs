@@ -1,5 +1,4 @@
 use gpui::*;
-use gpui_component::theme::{Theme, ThemeColor};
 
 pub struct WallmodTheme {
     pub background: Rgba,
