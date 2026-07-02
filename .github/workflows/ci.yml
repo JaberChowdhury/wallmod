@@ -1,4 +1,4 @@
-name: Rust CI
+name: Linux CI
 
 on:
   push:
@@ -12,31 +12,33 @@ env:
 
 jobs:
   build_and_test:
-    name: Build & Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Build & Test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.container }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - name: Debian / Ubuntu
+            container: ubuntu:latest
+            install_cmd: apt-get update && apt-get install -y git curl build-essential pkg-config libwayland-dev libxkbcommon-dev libfontconfig1-dev libgtk-3-dev golang-go nodejs sudo
+          - name: Arch Linux
+            container: archlinux:latest
+            install_cmd: pacman -Syu --noconfirm git base-devel pkgconf wayland libxkbcommon fontconfig gtk3 curl go nodejs sudo
+          - name: Void Linux
+            container: ghcr.io/void-linux/void-glibc:latest
+            install_cmd: xbps-install -Syu && xbps-install -y git base-devel pkg-config wayland-devel libxkbcommon-devel fontconfig-devel gtk+3-devel curl tar go nodejs sudo
 
     steps:
+      - name: Install System Dependencies
+        run: ${{ matrix.install_cmd }}
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.21'
-
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Install System Dependencies (Linux)
-        if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake pkg-config libwayland-dev libxkbcommon-dev libfontconfig1-dev libgtk-3-dev
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
 
       - name: Cache Cargo registries & target
         uses: actions/cache@v3
@@ -51,11 +53,7 @@ jobs:
 
       - name: Check Formatting
         run: cargo fmt --all -- --check
-        continue-on-error: true # Warning only for now
-
-      - name: Lint with Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
-        continue-on-error: true # Warning only for now
+        continue-on-error: true
 
       - name: Run Tests
         run: cargo test --verbose
@@ -64,26 +62,7 @@ jobs:
     name: Build & Release (Production)
     needs: build_and_test
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            binary_name: wallmod
-            asset_name: wallmod-linux-x86_64
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            binary_name: wallmod
-            asset_name: wallmod-macos-x86_64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            binary_name: wallmod
-            asset_name: wallmod-macos-arm64
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            binary_name: wallmod.exe
-            asset_name: wallmod-windows-x86_64
+    runs-on: ubuntu-latest
     permissions:
       contents: write
 
@@ -99,64 +78,34 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: x86_64-unknown-linux-gnu
 
-      - name: Install System Dependencies (Linux)
-        if: runner.os == 'Linux'
+      - name: Install System Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake pkg-config libwayland-dev libxkbcommon-dev libfontconfig1-dev libgtk-3-dev
 
       - name: Build Release Binary
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --release --target x86_64-unknown-linux-gnu
 
-      - name: Install cargo-deb (Linux only)
-        if: runner.os == 'Linux'
+      - name: Install cargo-deb
         run: cargo install cargo-deb
 
-      - name: Create Deb Package (Linux only)
-        if: runner.os == 'Linux'
-        run: cargo deb --target ${{ matrix.target }}
+      - name: Create Deb Package
+        run: cargo deb --target x86_64-unknown-linux-gnu
 
-      - name: Prepare Artifacts (Unix)
-        if: runner.os != 'Windows'
+      - name: Prepare Artifacts
         run: |
           mkdir -p dist
-          cp target/${{ matrix.target }}/release/${{ matrix.binary_name }} dist/
+          cp target/x86_64-unknown-linux-gnu/release/wallmod dist/
           cd dist
-          tar -czvf ../${{ matrix.asset_name }}.tar.gz ${{ matrix.binary_name }}
+          tar -czvf ../wallmod-linux-x86_64.tar.gz wallmod
 
-      - name: Prepare Artifacts (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          mkdir dist
-          cp target\${{ matrix.target }}\release\${{ matrix.binary_name }} dist\
-          Compress-Archive -Path dist\${{ matrix.binary_name }} -DestinationPath ${{ matrix.asset_name }}.zip
-
-      - name: Publish Release (Linux)
-        if: runner.os == 'Linux'
+      - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            target/${{ matrix.target }}/debian/*.deb
-            ${{ matrix.asset_name }}.tar.gz
-          generate_release_notes: true
-          append_body: true
-
-      - name: Publish Release (Unix Tarball)
-        if: runner.os == 'macOS'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            ${{ matrix.asset_name }}.tar.gz
-          generate_release_notes: true
-          append_body: true
-
-      - name: Publish Release (Windows Zip)
-        if: runner.os == 'Windows'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            ${{ matrix.asset_name }}.zip
+            target/x86_64-unknown-linux-gnu/debian/*.deb
+            wallmod-linux-x86_64.tar.gz
           generate_release_notes: true
           append_body: true
