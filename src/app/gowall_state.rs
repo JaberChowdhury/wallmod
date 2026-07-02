@@ -20,6 +20,12 @@ pub enum GowallTool {
     Daily,
 }
 
+impl Default for GowallState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GowallState {
     pub fn new() -> Self {
         Self {

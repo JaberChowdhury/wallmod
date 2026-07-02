@@ -550,7 +550,7 @@ impl WallmodApp {
                         }
                     },
                     crate::app::state::PipelineOp::Shader(name, params) => {
-                        if let Some(shader_source) = crate::backend::shaders::get_shader(&name) {
+                        if let Some(shader_source) = crate::backend::shaders::get_shader(name) {
                             let rgba = current_dyn.to_rgba8();
                             let processed = pollster::block_on(async {
                                 crate::backend::shader_pipeline::run_compute_shader(

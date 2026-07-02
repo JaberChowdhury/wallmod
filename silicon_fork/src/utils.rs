@@ -36,7 +36,7 @@ impl ToRgba for str {
                 let b = (color & 0xf) as u8;
 
                 Ok(Rgba([r << 4 | r, g << 4 | g, b << 4 | b, a << 4 | a]))
-            }
+            },
             // RRGGBB or RRGGBBAA
             7 | 9 => {
                 let alpha = if self.len() == 9 {
@@ -53,7 +53,7 @@ impl ToRgba for str {
                     color as u8,
                     alpha,
                 ]))
-            }
+            },
             _ => Err(ParseColorError::InvalidLength),
         }
     }

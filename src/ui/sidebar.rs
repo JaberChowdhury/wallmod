@@ -75,7 +75,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                 .child(div().text_xs().font_bold().child("Theme"))
                                 .child(
                                     Button::new("btn_theme_dropdown")
-                                        .label(format!("{}", view.app.code_render_theme))
+                                        .label(view.app.code_render_theme.to_string())
                                         .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
                                         .secondary()
                                         .w_full()
@@ -104,7 +104,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                 .child(div().text_xs().font_bold().child("Language"))
                                 .child(
                                     Button::new("btn_lang_dropdown")
-                                        .label(format!("{}", view.app.code_render_language))
+                                        .label(view.app.code_render_language.to_string())
                                         .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
                                         .secondary()
                                         .w_full()
@@ -133,7 +133,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                 .child(div().text_xs().font_bold().child("Font"))
                                 .child(
                                     Button::new("btn_font_dropdown")
-                                        .label(format!("{}", view.app.code_render_font))
+                                        .label(view.app.code_render_font.to_string())
                                         .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
                                         .secondary()
                                         .w_full()

@@ -17,7 +17,7 @@ pub fn render_code_to_image(
     pad_vert: u32,
     corner_radius: u32,
     font_name: &str,
-    favorites: &Vec<String>,
+    favorites: &[String],
     line_number: bool,
     line_offset: u32,
     line_pad: u32,
@@ -28,7 +28,7 @@ pub fn render_code_to_image(
     shadow_offset_x: i32,
     shadow_offset_y: i32,
 ) -> Result<std::path::PathBuf, String> {
-    let ha = ASSETS.get_or_init(|| HighlightingAssets::new());
+    let ha = ASSETS.get_or_init(HighlightingAssets::new);
     let ps = &ha.syntax_set;
 
     let syntax = ps
@@ -40,8 +40,7 @@ pub fn render_code_to_image(
 
     let custom_theme;
     let theme = if theme_name == "Custom Preset" {
-        let bg = favorites
-            .get(0)
+        let bg = favorites.first()
             .cloned()
             .unwrap_or_else(|| "#1e1e1e".to_string());
         let fg = favorites
@@ -119,8 +118,7 @@ pub fn render_code_to_image(
             .trim_start_matches("gradient:")
             .split(',')
             .collect();
-        let c1 = parts
-            .get(0)
+        let c1 = parts.first()
             .unwrap_or(&"#ff0000")
             .to_rgba()
             .unwrap_or_else(|_| "#abb8c3".to_rgba().unwrap());

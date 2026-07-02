@@ -171,7 +171,7 @@ impl ImageFont {
                     } else if properties.weight == Weight::MEDIUM && !fonts.contains_key(&REGULAR) {
                         fonts.insert(REGULAR, font);
                     }
-                }
+                },
                 Style::Italic => {
                     if properties.weight == Weight::NORMAL {
                         fonts.insert(ITALIC, font);
@@ -180,7 +180,7 @@ impl ImageFont {
                     } else if properties.weight == Weight::MEDIUM && !fonts.contains_key(&ITALIC) {
                         fonts.insert(ITALIC, font);
                     }
-                }
+                },
                 _ => (),
             }
         }

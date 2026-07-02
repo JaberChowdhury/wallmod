@@ -934,7 +934,7 @@ pub fn render_workspace(
                                                                     })))
                                                                     .child(Button::new(format!("blr_add_{}", nid)).child("+").small().outline().on_click(cx.listener(move |this, _, _, cx| {
                                                                         if let Some(n) = this.app.theme_chain.iter_mut().find(|x| x.id == nid) {
-                                                                            if let crate::app::state::PipelineOp::Blur(s) = &mut n.op { *s = *s + 1.0; }
+                                                                            if let crate::app::state::PipelineOp::Blur(s) = &mut n.op { *s += 1.0; }
                                                                         }
                                                                         this.trigger_node_processing(cx, "Tweaking blur...");
                                                                     })))
@@ -1056,15 +1056,14 @@ pub fn render_workspace(
                                                         crate::app::state::PipelineOp::Shader(name, params) => {
                                                             let ve = cx.entity().clone();
                                                             let name_clone = name.clone();
-                                                            if !view.shader_inputs.contains_key(&nid) {
-                                                                let arr = [
-                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(&params[0].to_string())),
-                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(&params[1].to_string())),
-                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(&params[2].to_string())),
-                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(&params[3].to_string())),
-                                                                ];
-                                                                view.shader_inputs.insert(nid, arr);
-                                                            }
+                                                            view.shader_inputs.entry(nid).or_insert_with(|| {
+                                                                [
+                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(params[0].to_string())),
+                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(params[1].to_string())),
+                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(params[2].to_string())),
+                                                                    cx.new(|cx| gpui_component::input::InputState::new(window, cx).default_value(params[3].to_string())),
+                                                                ]
+                                                            });
                                                             let inputs = view.shader_inputs.get(&nid).unwrap().clone();
                                                             let labels = crate::backend::shaders::get_shader_param_labels(&name_clone);
                                                             v_flex().w_full().gap_2()

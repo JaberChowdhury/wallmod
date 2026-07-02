@@ -45,7 +45,7 @@ pub fn dump_image_to_clipboard(image: &DynamicImage) -> Result<(), Error> {
             command
                 .wait()
                 .map_err(|e| format_err!("Failed to copy image to clipboard: {}", e))?;
-        }
+        },
         _ => {
             let mut temp = tempfile::NamedTempFile::new()?;
             image.write_to(&mut temp, ImageOutputFormat::Png)?;
@@ -60,7 +60,7 @@ pub fn dump_image_to_clipboard(image: &DynamicImage) -> Result<(), Error> {
                 ])
                 .status()
                 .map_err(|e| format_err!("Failed to copy image to clipboard: {} (Tip: do you have xclip installed ?)", e))?;
-        }
+        },
     };
     Ok(())
 }

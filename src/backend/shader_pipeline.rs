@@ -149,8 +149,8 @@ pub async fn run_compute_shader(
         cpass.set_pipeline(&compute_pipeline);
         cpass.set_bind_group(0, &bind_group, &[]);
 
-        let workgroup_x = (width + 15) / 16;
-        let workgroup_y = (height + 15) / 16;
+        let workgroup_x = width.div_ceil(16);
+        let workgroup_y = height.div_ceil(16);
         cpass.dispatch_workgroups(workgroup_x, workgroup_y, 1);
     }
 
