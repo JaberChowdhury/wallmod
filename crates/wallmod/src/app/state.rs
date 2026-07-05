@@ -430,6 +430,7 @@ pub enum SidebarTab {
     ToolsExt,
     Settings,
     CodeRender,
+    Gowall,
 }
 
 impl SidebarTab {
@@ -441,6 +442,8 @@ impl SidebarTab {
         SidebarTab::ExportSync,
         SidebarTab::ToolsExt,
         SidebarTab::Settings,
+        SidebarTab::CodeRender,
+        SidebarTab::Gowall,
     ];
 }
 
@@ -455,6 +458,7 @@ impl std::fmt::Display for SidebarTab {
             SidebarTab::ToolsExt => write!(f, "AI & Tools"),
             SidebarTab::Settings => write!(f, "Settings"),
             SidebarTab::CodeRender => write!(f, "Code Render"),
+            SidebarTab::Gowall => write!(f, "Gowall GUI"),
         }
     }
 }

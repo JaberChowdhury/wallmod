@@ -27,6 +27,9 @@ pub struct WallmodView {
     pub palette_hex_input: Entity<gpui_component::input::InputState>,
     pub code_render_input: Entity<gpui_component::input::InputState>,
     pub gradient_css_input: Entity<gpui_component::input::InputState>,
+    pub code_render_window_title_input: Entity<gpui_component::input::InputState>,
+    pub code_render_window_blur_slider: Entity<SliderState>,
+    pub code_render_window_opacity_slider: Entity<SliderState>,
     pub gradient_stop_color_pickers: Vec<Entity<gpui_component::color_picker::ColorPickerState>>,
     pub gradient_stop_pos_inputs: Vec<Entity<gpui_component::input::InputState>>,
     pub bg_color_picker: Entity<gpui_component::color_picker::ColorPickerState>,
@@ -158,6 +161,20 @@ impl WallmodView {
                 SliderEvent::Release(val) => {
                     this.app.photoshop_params.hue = val.start() as i32;
                     this.trigger_async_processing(cx, "Shifting hue...");
+                },
+            },
+        ));
+
+        subscriptions.push(cx.subscribe(
+            &gradient_angle_slider,
+            |this, _, event: &SliderEvent, cx| match event {
+                SliderEvent::Change(val) => {
+                    this.app.code_render_advanced_gradient.angle = val.start();
+                    cx.notify();
+                },
+                SliderEvent::Release(val) => {
+                    this.app.code_render_advanced_gradient.angle = val.start();
+                    cx.notify();
                 },
             },
         ));
@@ -306,10 +323,57 @@ impl WallmodView {
             gpui_component::input::InputState::new(window, cx)
                 .placeholder("e.g. linear-gradient(90deg, #ff0000 0%, #00ff00 100%)")
         });
+        let code_render_window_title_input = cx.new(|cx| {
+            gpui_component::input::InputState::new(window, cx)
+                .placeholder("Window title (default: Language)")
+        });
+        let code_render_window_blur_slider = cx.new(|_| {
+            SliderState::new()
+                .min(0.0)
+                .max(100.0)
+                .step(1.0)
+                .default_value(50.0)
+        });
+
+        let code_render_window_opacity_slider = cx.new(|_| {
+            SliderState::new()
+                .min(0.0)
+                .max(100.0)
+                .step(1.0)
+                .default_value(50.0)
+        });
+
+        subscriptions.push(cx.subscribe(
+            &code_render_window_blur_slider,
+            |this, _, event: &SliderEvent, cx| match event {
+                SliderEvent::Change(val) => {
+                    this.app.code_render_window_blur = val.start();
+                    cx.notify();
+                },
+                SliderEvent::Release(val) => {
+                    this.app.code_render_window_blur = val.start();
+                    this.trigger_code_render(cx, false);
+                },
+            },
+        ));
+
+        subscriptions.push(cx.subscribe(
+            &code_render_window_opacity_slider,
+            |this, _, event: &SliderEvent, cx| match event {
+                SliderEvent::Change(val) => {
+                    this.app.code_render_window_opacity = val.start();
+                    cx.notify();
+                },
+                SliderEvent::Release(val) => {
+                    this.app.code_render_window_opacity = val.start();
+                    this.trigger_code_render(cx, false);
+                },
+            },
+        ));
 
         subscriptions.push(cx.subscribe(
             &code_render_input,
-            |this, _, event: &gpui_component::input::InputEvent, cx| {
+            |_this, _, event: &gpui_component::input::InputEvent, _cx| {
                 if let gpui_component::input::InputEvent::Change = event {
                     // Live preview disabled per user request
                 }
@@ -422,6 +486,9 @@ impl WallmodView {
             palette_hex_input,
             code_render_input,
             gradient_css_input,
+            code_render_window_title_input,
+            code_render_window_blur_slider,
+            code_render_window_opacity_slider,
             gradient_stop_color_pickers: Vec::new(),
             gradient_stop_pos_inputs: Vec::new(),
             bg_color_picker,
@@ -842,7 +909,11 @@ impl Render for WallmodView {
                             .flex_1()
                             .w_full()
                             .overflow_hidden()
-                            .child(sidebar::render_sidebar(self, cx))
+                            .children(if self.app.sidebar_tab == crate::app::SidebarTab::Gowall {
+                                None
+                            } else {
+                                Some(sidebar::render_sidebar(self, cx))
+                            })
                             .child(workspace::render_workspace(self, window, cx)),
                     ),
             )
@@ -882,6 +953,10 @@ impl WallmodView {
         let line_offset = self.app.code_render_line_offset;
         let line_pad = self.app.code_render_line_pad;
         let window_controls = self.app.code_render_window_controls;
+        let window_controls_right = self.app.code_render_window_controls_right;
+        let window_title = self.app.code_render_window_title.clone();
+        let window_blur = self.app.code_render_window_blur;
+        let window_opacity = self.app.code_render_window_opacity;
         let tab_width = self.app.code_render_tab_width;
         let shadow_color = self.app.code_render_shadow_color.clone();
         let blur_radius = self.app.code_render_blur_radius;
@@ -910,6 +985,10 @@ impl WallmodView {
                 line_offset,
                 line_pad,
                 window_controls,
+                window_controls_right,
+                &window_title,
+                window_blur,
+                window_opacity,
                 tab_width,
                 &shadow_color,
                 blur_radius,

@@ -22,6 +22,10 @@ pub fn render_code_to_image(
     line_offset: u32,
     line_pad: u32,
     window_controls: bool,
+    window_controls_right: bool,
+    window_title: &str,
+    window_blur: f32,
+    window_opacity: f32,
     tab_width: u8,
     shadow_color: &str,
     blur_radius: f32,
@@ -110,12 +114,12 @@ pub fn render_code_to_image(
     let mut theme = theme.clone();
     if editor_bg_style == "Transparent" {
         if let Some(mut bg) = theme.settings.background {
-            bg.a = 0;
+            bg.a = (255.0 * (window_opacity / 100.0)) as u8;
             theme.settings.background = Some(bg);
         }
     } else if editor_bg_style == "Semi-Blur" {
         if let Some(mut bg) = theme.settings.background {
-            bg.a = 64;
+            bg.a = (255.0 * (window_opacity / 100.0)) as u8;
             theme.settings.background = Some(bg);
         }
     }
@@ -266,7 +270,7 @@ pub fn render_code_to_image(
         .pad_horiz(pad_horiz)
         .pad_vert(pad_vert)
         .window_blur_radius(if editor_bg_style == "Semi-Blur" {
-            15.0
+            window_blur
         } else {
             0.0
         });
@@ -277,6 +281,12 @@ pub fn render_code_to_image(
         .line_offset(line_offset)
         .line_pad(line_pad)
         .window_controls(window_controls)
+        .window_controls_align_right(window_controls_right)
+        .window_title(Some(if window_title.is_empty() {
+            lang.to_string()
+        } else {
+            window_title.to_string()
+        }))
         .tab_width(tab_width)
         .corner_radius(corner_radius);
 

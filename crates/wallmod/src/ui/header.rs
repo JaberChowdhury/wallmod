@@ -282,7 +282,7 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                 .child(
                     Button::new("wv_gowall_hdr")
                         .child(gpui::svg().path("star.svg").size_4().text_color(
-                            if view.app.workspace_view == crate::app::state::WorkspaceView::Gowall {
+                            if sidebar_tab == SidebarTab::Gowall {
                                 cx.theme().secondary
                             } else {
                                 cx.theme().primary
@@ -291,14 +291,11 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                         .child("Gowall GUI")
                         .small()
                         .cursor_pointer()
-                        .selected(
-                            view.app.workspace_view == crate::app::state::WorkspaceView::Gowall,
-                        )
-                        .when(
-                            view.app.workspace_view == crate::app::state::WorkspaceView::Gowall,
-                            |this| this.primary(),
-                        )
+                        .selected(sidebar_tab == SidebarTab::Gowall)
+                        .when(sidebar_tab == SidebarTab::Gowall, |this| this.primary())
                         .on_click(cx.listener(|this, _, _, cx| {
+                            this.app.sidebar_tab = SidebarTab::Gowall;
+                            this.app.option_group_tab = 0;
                             this.app.workspace_view = crate::app::state::WorkspaceView::Gowall;
                             cx.notify();
                         })),

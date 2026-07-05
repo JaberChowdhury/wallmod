@@ -15,10 +15,10 @@ match_block_trailing_comma = true
 chain_width = 60
 
 # Collapses trivial closures into single lines (great for GPUI event handlers)
-closure_block_single_line = true
+# closure_block_single_line = true
 
 # Puts a trailing comma everywhere possible to keep lists vertical
-trailing_comma = "Vertical"
+# trailing_comma = "Vertical"
 
 # Prevents functions with many arguments from becoming unreadable walls of text
-fn_args_layout = "Tall"
+fn_params_layout = "Tall"

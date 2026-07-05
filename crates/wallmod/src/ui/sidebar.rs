@@ -61,101 +61,14 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
         .child(
             match sidebar_tab {
                 SidebarTab::CodeRender => {
-                    let langs = ["rust", "python", "go", "cpp", "c", "javascript", "typescript", "html", "css", "json", "bash", "java", "csharp", "ruby", "swift", "php", "sql", "markdown", "yaml", "xml", "kotlin", "scala", "perl", "haskell", "lua", "toml", "dart", "r", "objective-c"];
-                    let themes = ["Dracula", "GitHub", "Monokai Extended", "Solarized (dark)", "Solarized (light)", "1337", "Coldark-Dark", "Custom Preset"];
-                    let fonts = view.app.available_fonts.clone();
+                    let _langs = ["rust", "python", "go", "cpp", "c", "javascript", "typescript", "html", "css", "json", "bash", "java", "csharp", "ruby", "swift", "php", "sql", "markdown", "yaml", "xml", "kotlin", "scala", "perl", "haskell", "lua", "toml", "dart", "r", "objective-c"];
+                    let _themes = ["Dracula", "GitHub", "Monokai Extended", "Solarized (dark)", "Solarized (light)", "1337", "Coldark-Dark", "Custom Preset"];
+                    let _fonts = view.app.available_fonts.clone();
                     let view_entity = cx.entity().clone();
 
                     v_flex().gap_4().w_full().p_4()
                         .child(div().text_sm().font_bold().child("Silicon Code Render"))
 
-                        // Theme Dropdown
-                        .child(
-                            v_flex().gap_1().relative()
-                                .child(div().text_xs().font_bold().child("Theme"))
-                                .child(
-                                    Button::new("btn_theme_dropdown")
-                                        .label(view.app.code_render_theme.to_string())
-                                        .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
-                                        .secondary()
-                                        .w_full()
-                                        .dropdown_menu({
-                                            let ve = view_entity.clone();
-                                            move |mut menu, window, _| {
-                                                for &name in themes.iter() {
-                                                    let n = name.to_string();
-                                                    let ve = ve.clone();
-                                                    menu = menu.item(
-                                                        PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
-                                                            this.app.code_render_theme = n.clone();
-                                                            cx.notify();
-                                                        }))
-                                                    );
-                                                }
-                                                menu
-                                            }
-                                        })
-                                )
-                        )
-
-                        // Language Dropdown
-                        .child(
-                            v_flex().gap_1().relative()
-                                .child(div().text_xs().font_bold().child("Language"))
-                                .child(
-                                    Button::new("btn_lang_dropdown")
-                                        .label(view.app.code_render_language.to_string())
-                                        .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
-                                        .secondary()
-                                        .w_full()
-                                        .dropdown_menu({
-                                            let ve = view_entity.clone();
-                                            move |mut menu, window, _| {
-                                                for &name in langs.iter() {
-                                                    let n = name.to_string();
-                                                    let ve = ve.clone();
-                                                    menu = menu.item(
-                                                        PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
-                                                            this.app.code_render_language = n.clone();
-                                                            cx.notify();
-                                                        }))
-                                                    );
-                                                }
-                                                menu
-                                            }
-                                        })
-                                )
-                        )
-
-                        // Font Dropdown
-                        .child(
-                            v_flex().gap_1().relative()
-                                .child(div().text_xs().font_bold().child("Font"))
-                                .child(
-                                    Button::new("btn_font_dropdown")
-                                        .label(view.app.code_render_font.to_string())
-                                        .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
-                                        .secondary()
-                                        .w_full()
-                                        .dropdown_menu({
-                                            let ve = view_entity.clone();
-                                            let fonts = fonts.clone();
-                                            move |mut menu, window, _| {
-                                                for name in fonts.iter() {
-                                                    let n = name.clone();
-                                                    let ve = ve.clone();
-                                                    menu = menu.item(
-                                                        PopupMenuItem::new(name.clone()).on_click(window.listener_for(&ve, move |this, _, _, cx| {
-                                                            this.app.code_render_font = n.clone();
-                                                            cx.notify();
-                                                        }))
-                                                    );
-                                                }
-                                                menu
-                                            }
-                                        })
-                                )
-                        )
 
                         // Formatting Controls
                         .child(
@@ -185,9 +98,22 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                         }
                                                         menu
                                                     }
-                                                })
+                                                }),
                                         )
                                 )
+                                .when(view.app.code_render_editor_bg_style != "Solid", |f| f.child(
+                                    v_flex().gap_2().w_full().mt_2()
+                                        .when(view.app.code_render_editor_bg_style == "Semi-Blur", |f2| f2.child(
+                                            h_flex().gap_2().w_full()
+                                                .child(div().text_xs().w(px(50.0)).child(format!("Blur: {:.0}", view.app.code_render_window_blur)))
+                                                .child(gpui_component::slider::Slider::new(&view.code_render_window_blur_slider).w_full())
+                                        ))
+                                        .child(
+                                            h_flex().gap_2().w_full()
+                                                .child(div().text_xs().w(px(50.0)).child(format!("Opacity: {:.0}", view.app.code_render_window_opacity)))
+                                                .child(gpui_component::slider::Slider::new(&view.code_render_window_opacity_slider).w_full())
+                                        )
+                                ))
                                 .child(div().text_xs().font_bold().mt_2().child("Solid Background"))
                                 .child(
                                     gpui_component::color_picker::ColorPicker::new(&view.bg_color_picker)
@@ -288,12 +214,24 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                 .on_click(cx.listener(|this, _, _, cx| { this.app.code_render_line_number = !this.app.code_render_line_number; cx.notify(); }))
                                         )
                                         .child(
-                                            Button::new("btn_win_ctrls")
-                                                .child(if view.app.code_render_window_controls { "macOS Win: ON" } else { "macOS Win: OFF" })
-                                                .small()
-                                                .when(view.app.code_render_window_controls, |b| b.outline())
-                                                .when(!view.app.code_render_window_controls, |b| b.ghost())
-                                                .on_click(cx.listener(|this, _, _, cx| { this.app.code_render_window_controls = !this.app.code_render_window_controls; cx.notify(); }))
+                                            h_flex().gap_1()
+                                                .child(
+                                                    Button::new("btn_win_ctrls")
+                                                        .child(if view.app.code_render_window_controls { "macOS Win: ON" } else { "macOS Win: OFF" })
+                                                        .small()
+                                                        .when(view.app.code_render_window_controls, |b| b.outline())
+                                                        .when(!view.app.code_render_window_controls, |b| b.ghost())
+                                                        .on_click(cx.listener(|this, _, _, cx| { this.app.code_render_window_controls = !this.app.code_render_window_controls; cx.notify(); }))
+                                                )
+                                                .child(
+                                                    Button::new("btn_win_loc")
+                                                        .child(if view.app.code_render_window_controls_right { "Loc: R" } else { "Loc: L" })
+                                                        .small()
+                                                        .disabled(!view.app.code_render_window_controls)
+                                                        .when(view.app.code_render_window_controls_right, |b| b.outline())
+                                                        .when(!view.app.code_render_window_controls_right, |b| b.ghost())
+                                                        .on_click(cx.listener(|this, _, _, cx| { this.app.code_render_window_controls_right = !this.app.code_render_window_controls_right; cx.notify(); }))
+                                                )
                                         )
                                 )
                                 .child(
@@ -312,6 +250,15 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                 .child(div().text_xs().w(px(24.0)).flex().justify_center().child(format!("{:.1}", view.app.code_render_blur_radius)))
                                                 .child(Button::new("blur_inc").child("+").small().ghost().on_click(cx.listener(|this, _, _, cx| { this.app.code_render_blur_radius += 2.0; cx.notify(); })))
                                         )
+                                )
+                                .child(
+                                    h_flex().gap_2().w_full()
+                                        .child(gpui_component::input::Input::new(&view.code_render_window_title_input).w_full())
+                                        .child(Button::new("btn_title_apply").child("Set Title").small().primary().on_click(cx.listener(|this, _, _window, cx| {
+                                            this.app.code_render_window_title = format!("{}", this.code_render_window_title_input.read(cx).text());
+                                            this.trigger_code_render(cx, false);
+                                            cx.notify();
+                                        })))
                                 )
                         )
 
@@ -1177,6 +1124,9 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                 }))
                         )
                         .into_any_element()
+                }
+                SidebarTab::Gowall => {
+                    div().into_any_element()
                 }
             }
         )

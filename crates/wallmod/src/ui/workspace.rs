@@ -1175,8 +1175,99 @@ pub fn render_workspace(
 
                             let langs = ["rust", "python", "go", "cpp", "c", "javascript", "typescript", "html", "css", "json", "bash", "java", "csharp", "ruby", "swift", "php", "sql", "markdown", "yaml", "xml", "kotlin", "scala", "perl", "haskell", "lua", "toml", "dart", "r", "objective-c"];
                             let themes = ["Dracula", "GitHub", "Monokai Extended", "Solarized (dark)", "Solarized (light)", "1337", "Coldark-Dark", "Custom Preset"];
+                            let fonts = view.app.available_fonts.clone();
 
                             v_flex().size_full().gap_4().p_4()
+                                // Top Bar for Dropdowns
+                                .child(
+                                    h_flex().w_full().gap_4()
+                                        // Theme Dropdown
+                                        .child(
+                                            v_flex().gap_1().relative().flex_1()
+                                                .child(div().text_xs().font_bold().child("Theme"))
+                                                .child(
+                                                    Button::new("btn_theme_dropdown")
+                                                        .label(view.app.code_render_theme.to_string())
+                                                        .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
+                                                        .secondary()
+                                                        .w_full()
+                                                        .dropdown_menu({
+                                                            let ve = view_entity.clone();
+                                                            move |mut menu, window, _| {
+                                                                for &name in themes.iter() {
+                                                                    let n = name.to_string();
+                                                                    let ve = ve.clone();
+                                                                    menu = menu.item(
+                                                                        PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
+                                                                            this.app.code_render_theme = n.clone();
+                                                                            cx.notify();
+                                                                        }))
+                                                                    );
+                                                                }
+                                                                menu
+                                                            }
+                                                        })
+                                                )
+                                        )
+                                        // Language Dropdown
+                                        .child(
+                                            v_flex().gap_1().relative().flex_1()
+                                                .child(div().text_xs().font_bold().child("Language"))
+                                                .child(
+                                                    Button::new("btn_lang_dropdown")
+                                                        .label(view.app.code_render_language.to_string())
+                                                        .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
+                                                        .secondary()
+                                                        .w_full()
+                                                        .dropdown_menu({
+                                                            let ve = view_entity.clone();
+                                                            move |mut menu, window, _| {
+                                                                for &name in langs.iter() {
+                                                                    let n = name.to_string();
+                                                                    let ve = ve.clone();
+                                                                    menu = menu.item(
+                                                                        PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
+                                                                            this.app.code_render_language = n.clone();
+                                                                            cx.notify();
+                                                                        }))
+                                                                    );
+                                                                }
+                                                                menu
+                                                            }
+                                                        })
+                                                )
+                                        )
+                                        // Font Dropdown
+                                        .child(
+                                            v_flex().gap_1().relative().flex_1()
+                                                .child(div().text_xs().font_bold().child("Font"))
+                                                .child(
+                                                    Button::new("btn_font_dropdown")
+                                                        .label(view.app.code_render_font.to_string())
+                                                        .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
+                                                        .secondary()
+                                                        .w_full()
+                                                        .dropdown_menu({
+                                                            let ve = view_entity.clone();
+                                                            let fonts = fonts.clone();
+                                                            move |mut menu, window, _| {
+                                                                for name in fonts.iter() {
+                                                                    let n = name.clone();
+                                                                    let ve = ve.clone();
+                                                                    menu = menu.item(
+                                                                        PopupMenuItem::new(name.clone()).on_click(window.listener_for(&ve, move |this, _, _, cx| {
+                                                                            this.app.code_render_font = n.clone();
+                                                                            cx.notify();
+                                                                        }))
+                                                                    );
+                                                                }
+                                                                menu
+                                                            }
+                                                        })
+                                                )
+                                        )
+                                )
+
 
                                 // Editor & Preview
                                 .child(
@@ -1330,6 +1421,67 @@ pub fn render_workspace(
                             .rounded_2xl()
                             .shadow_2xl()
                             .child(div().text_lg().font_bold().text_color(cx.theme().foreground).child("Advanced Gradient Customiser"))
+                            .child({
+                                let mut preview_segments = Vec::new();
+                                let stops = &view.app.code_render_advanced_gradient.stops;
+                                if stops.is_empty() {
+                                    preview_segments.push(div().size_full().bg(gpui::transparent_black()).into_any_element());
+                                } else if stops.len() == 1 {
+                                    let rgba = silicon::utils::ToRgba::to_rgba(stops[0].color.as_str()).unwrap_or(silicon::image::Rgba([0,0,0,255]));
+                                    let color = gpui::Rgba { r: rgba[0] as f32 / 255.0, g: rgba[1] as f32 / 255.0, b: rgba[2] as f32 / 255.0, a: rgba[3] as f32 / 255.0 };
+                                    preview_segments.push(div().size_full().bg(color).into_any_element());
+                                } else {
+                                    let mut sorted_stops = stops.clone();
+                                    sorted_stops.sort_by(|a, b| a.position.partial_cmp(&b.position).unwrap_or(std::cmp::Ordering::Equal));
+
+                                    if let Some(first) = sorted_stops.first() {
+                                        if first.position > 0.0 {
+                                            let rgba = silicon::utils::ToRgba::to_rgba(first.color.as_str()).unwrap_or(silicon::image::Rgba([0,0,0,255]));
+                                            let color = gpui::Rgba { r: rgba[0] as f32 / 255.0, g: rgba[1] as f32 / 255.0, b: rgba[2] as f32 / 255.0, a: rgba[3] as f32 / 255.0 };
+                                            preview_segments.push(div().h_full().flex_grow(first.position).flex_shrink(0.0).flex_basis(px(0.0)).bg(color).into_any_element());
+                                        }
+                                    }
+
+                                    for i in 0..(sorted_stops.len() - 1) {
+                                        let s1 = &sorted_stops[i];
+                                        let s2 = &sorted_stops[i+1];
+                                        let width_pct = (s2.position - s1.position).max(0.0);
+                                        if width_pct > 0.0 {
+                                            let rgba1 = silicon::utils::ToRgba::to_rgba(s1.color.as_str()).unwrap_or(silicon::image::Rgba([0,0,0,255]));
+                                            let rgba2 = silicon::utils::ToRgba::to_rgba(s2.color.as_str()).unwrap_or(silicon::image::Rgba([0,0,0,255]));
+
+                                            let color1 = gpui::Rgba { r: rgba1[0] as f32 / 255.0, g: rgba1[1] as f32 / 255.0, b: rgba1[2] as f32 / 255.0, a: rgba1[3] as f32 / 255.0 };
+                                            let color2 = gpui::Rgba { r: rgba2[0] as f32 / 255.0, g: rgba2[1] as f32 / 255.0, b: rgba2[2] as f32 / 255.0, a: rgba2[3] as f32 / 255.0 };
+
+                                            preview_segments.push(
+                                                div()
+                                                    .h_full()
+                                                    .flex_grow(width_pct)
+                                                    .flex_shrink(0.0)
+                                                    .flex_basis(px(0.0))
+                                                    .bg(gpui::linear_gradient(view.app.code_render_advanced_gradient.angle, gpui::linear_color_stop(color1, 0.), gpui::linear_color_stop(color2, 1.)))
+                                                    .into_any_element()
+                                            );
+                                        }
+                                    }
+
+                                    if let Some(last) = sorted_stops.last() {
+                                        if last.position < 100.0 {
+                                            let width_pct = 100.0 - last.position;
+                                            let rgba = silicon::utils::ToRgba::to_rgba(last.color.as_str()).unwrap_or(silicon::image::Rgba([0,0,0,255]));
+                                            let color = gpui::Rgba { r: rgba[0] as f32 / 255.0, g: rgba[1] as f32 / 255.0, b: rgba[2] as f32 / 255.0, a: rgba[3] as f32 / 255.0 };
+                                            preview_segments.push(div().h_full().flex_grow(width_pct).flex_shrink(0.0).flex_basis(px(0.0)).bg(color).into_any_element());
+                                        }
+                                    }
+                                }
+
+                                v_flex().gap_2().w_full()
+                                    .child(div().text_sm().font_bold().child("Live Preview (Horizontal Map)"))
+                                    .child(
+                                        h_flex().w_full().h(px(48.0)).rounded_lg().overflow_hidden().border_1().border_color(cx.theme().border).children(preview_segments)
+                                    )
+                                    .into_any_element()
+                            })
                             .child(
                                 v_flex().gap_2()
                                     .child(div().text_sm().font_bold().child("CSS Gradient Import"))
@@ -1386,10 +1538,9 @@ pub fn render_workspace(
                                                             }
 
                                                             if !color.is_empty() && !pos_str.is_empty() {
-                                                                if pos_str.ends_with("%") {
-                                                                    if let Ok(pos_val) = pos_str.trim_end_matches("%").parse::<f32>() {
-                                                                        return Some(crate::app::GradientStop { color, position: pos_val });
-                                                                    }
+                                                                let pos_val_str = pos_str.trim_end_matches("%");
+                                                                if let Ok(pos_val) = pos_val_str.parse::<f32>() {
+                                                                    return Some(crate::app::GradientStop { color, position: pos_val });
                                                                 }
                                                             }
                                                             None
@@ -1422,7 +1573,7 @@ pub fn render_workspace(
                                     .child(div().text_sm().font_bold().child("Angle (deg)"))
                                     .child(
                                         h_flex().gap_2()
-                                            .child(gpui_component::slider::Slider::new(&view.gradient_angle_slider).w_full())
+                                            .child(div().w_full().cursor_pointer().child(gpui_component::slider::Slider::new(&view.gradient_angle_slider).w_full()))
                                             .child(div().text_xs().w(px(32.0)).child(format!("{}°", view.app.code_render_advanced_gradient.angle)))
                                     )
                             )
@@ -1431,7 +1582,7 @@ pub fn render_workspace(
                                     .child(div().text_sm().font_bold().child("Color Stops"))
                                     .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Note: Add stops by typing CSS above and clicking Import."))
                                     .children(
-                                        view.app.code_render_advanced_gradient.stops.iter().enumerate().map(|(i, stop)| {
+                                        view.app.code_render_advanced_gradient.stops.iter().enumerate().map(|(_i, stop)| {
                                             h_flex().gap_2().items_center().justify_between()
                                                 .child(
                                                     h_flex().gap_2().items_center()

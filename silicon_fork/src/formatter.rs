@@ -23,6 +23,7 @@ pub struct ImageFormatter<T> {
     title_bar_pad: u32,
     /// Whether to show window controls or not
     window_controls: bool,
+    window_controls_align_right: bool,
     /// Width for window controls
     /// Default: 120
     window_controls_width: u32,
@@ -70,6 +71,7 @@ pub struct ImageFormatterBuilder<S> {
     highlight_lines: Vec<u32>,
     /// Whether show the window controls
     window_controls: bool,
+    window_controls_align_right: bool,
     /// Window title
     window_title: Option<String>,
     /// Corner radius of the image
@@ -87,8 +89,9 @@ impl<S: AsRef<str> + Default> ImageFormatterBuilder<S> {
     pub fn new() -> Self {
         Self {
             line_pad: 2,
-            line_number: true,
+            font: vec![],
             window_controls: true,
+            window_controls_align_right: false,
             window_title: None,
             corner_radius: 12,
             tab_width: 4,
@@ -129,6 +132,11 @@ impl<S: AsRef<str> + Default> ImageFormatterBuilder<S> {
     /// Whether show the windows controls
     pub fn window_controls(mut self, show: bool) -> Self {
         self.window_controls = show;
+        self
+    }
+
+    pub fn window_controls_align_right(mut self, right: bool) -> Self {
+        self.window_controls_align_right = right;
         self
     }
 
@@ -178,6 +186,7 @@ impl<S: AsRef<str> + Default> ImageFormatterBuilder<S> {
             code_pad_right: self.code_pad_right,
             title_bar_pad: 15,
             window_controls: self.window_controls,
+            window_controls_align_right: self.window_controls_align_right,
             window_controls_width: 120,
             window_controls_height: 40,
             window_title: self.window_title,
@@ -269,7 +278,7 @@ impl<T: TextLineDrawer> ImageFormatter<T> {
             let title = self.window_title.as_ref().unwrap();
             let title_width = self.font.width(title);
 
-            let ctrls_offset = if self.window_controls {
+            let ctrls_offset = if self.window_controls && !self.window_controls_align_right {
                 self.window_controls_width + self.title_bar_pad
             } else {
                 0
@@ -277,14 +286,25 @@ impl<T: TextLineDrawer> ImageFormatter<T> {
             let ctrls_center = self.window_controls_height / 2;
 
             drawables.push((
-                ctrls_offset + self.title_bar_pad,
+                u32::MAX, // Special marker to indicate it needs to be centered
                 self.title_bar_pad + ctrls_center - self.font.height(" ") / 2,
                 None,
                 FontStyle::BOLD,
                 title.to_string(),
             ));
 
-            let title_bar_width = ctrls_offset + title_width + self.title_bar_pad * 2;
+            let right_ctrls_offset = if self.window_controls && self.window_controls_align_right {
+                self.window_controls_width + self.title_bar_pad
+            } else {
+                0
+            };
+
+            // To ensure the window is wide enough for the title, controls, and some padding
+            let title_bar_width = (self.title_bar_pad * 2)
+                + title_width
+                + ctrls_offset
+                + right_ctrls_offset
+                + self.title_bar_pad;
             max_width = max_width.max(title_bar_width);
         }
 
@@ -368,7 +388,13 @@ impl<T: TextLineDrawer> ImageFormatter<T> {
 
         for (x, y, color, style, text) in drawables.drawables {
             let color = color.unwrap_or(foreground).to_rgba();
-            self.font.draw_text(&mut image, color, x, y, style, &text);
+            let mut x_final = x;
+            if x_final == u32::MAX {
+                let text_w = self.font.width(&text);
+                x_final = (size.0.saturating_sub(text_w)) / 2;
+            }
+            self.font
+                .draw_text(&mut image, color, x_final, y, style, &text);
         }
 
         if self.window_controls {
@@ -377,6 +403,7 @@ impl<T: TextLineDrawer> ImageFormatter<T> {
                 height: self.window_controls_height,
                 padding: self.title_bar_pad,
                 radius: self.window_controls_width / 3 / 4,
+                align_right: self.window_controls_align_right,
             };
             add_window_controls(&mut image, &params);
         }

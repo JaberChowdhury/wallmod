@@ -30,7 +30,12 @@ impl ToRgba for str {
                 ((a_str.trim_end_matches('%').parse::<f32>().unwrap_or(100.0) / 100.0) * 255.0)
                     as u8
             } else {
-                a_str.parse::<u8>().unwrap_or(255) // some might write rgba(0,0,0,255)
+                let val = a_str.parse::<f32>().unwrap_or(1.0);
+                if val <= 1.0 {
+                    (val * 255.0) as u8
+                } else {
+                    val as u8
+                }
             };
             return Ok(Rgba([r, g, b, a]));
         } else if s.starts_with("rgb(") && s.ends_with(")") {
@@ -98,6 +103,7 @@ pub struct WindowControlsParams {
     pub height: u32,
     pub padding: u32,
     pub radius: u32,
+    pub align_right: bool,
 }
 
 /// Add the window controls for image
@@ -138,8 +144,12 @@ pub(crate) fn add_window_controls(image: &mut RgbaImage, params: &WindowControls
         params.height,
         FilterType::Triangle,
     );
-
-    copy_alpha(&title_bar, image, params.padding, params.padding);
+    let x_pos = if params.align_right {
+        image.width() - params.width - params.padding
+    } else {
+        params.padding
+    };
+    copy_alpha(&title_bar, image, x_pos, params.padding);
 }
 
 #[derive(Clone, Debug)]
