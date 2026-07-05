@@ -1171,26 +1171,36 @@ pub fn render_workspace(
                         }
                         WorkspaceView::CodeRender => {
                             let input_view = view.code_render_input.clone();
-                            h_flex().size_full().gap_4().p_4()
+                            let view_entity = cx.entity().clone();
+
+                            let langs = ["rust", "python", "go", "cpp", "c", "javascript", "typescript", "html", "css", "json", "bash", "java", "csharp", "ruby", "swift", "php", "sql", "markdown", "yaml", "xml", "kotlin", "scala", "perl", "haskell", "lua", "toml", "dart", "r", "objective-c"];
+                            let themes = ["Dracula", "GitHub", "Monokai Extended", "Solarized (dark)", "Solarized (light)", "1337", "Coldark-Dark", "Custom Preset"];
+
+                            v_flex().size_full().gap_4().p_4()
+
+                                // Editor & Preview
                                 .child(
-                                    v_flex().flex_1().h_full().gap_2()
-                                        .child(div().text_sm().font_bold().child("Source Code Editor"))
+                                    h_flex().flex_1().w_full().gap_4()
                                         .child(
-                                            div().flex_1().w_full().border_1().border_color(cx.theme().border).rounded_lg().bg(cx.theme().background).overflow_hidden()
-                                                .child(gpui_component::input::Input::new(&input_view).w_full().h_full())
-                                        )
-                                )
-                                .child(
-                                    v_flex().flex_1().h_full().gap_2()
-                                        .child(div().text_sm().font_bold().child("Silicon Preview"))
-                                        .child(
-                                            div().flex_1().w_full().border_1().border_color(cx.theme().border).rounded_lg().bg(cx.theme().background).overflow_hidden().flex().items_center().justify_center()
+                                            v_flex().flex_1().h_full().gap_2()
+                                                .child(div().text_sm().font_bold().child("Source Code Editor"))
                                                 .child(
-                                                    if let Some(preview_path) = &view.app.code_render_preview {
-                                                        img(preview_path.clone()).size_full().object_fit(ObjectFit::Contain).into_any_element()
-                                                    } else {
-                                                        div().text_sm().text_color(cx.theme().muted_foreground).child("No preview generated. Click 'Render Preview' in the sidebar.").into_any_element()
-                                                    }
+                                                    div().flex_1().w_full().border_1().border_color(cx.theme().border).rounded_lg().bg(cx.theme().background).overflow_hidden()
+                                                        .child(gpui_component::input::Input::new(&input_view).w_full().h_full())
+                                                )
+                                        )
+                                        .child(
+                                            v_flex().flex_1().h_full().gap_2()
+                                                .child(div().text_sm().font_bold().child("Silicon Preview"))
+                                                .child(
+                                                    div().flex_1().w_full().border_1().border_color(cx.theme().border).rounded_lg().bg(cx.theme().background).overflow_hidden().flex().items_center().justify_center()
+                                                        .child(
+                                                            if let Some(preview_path) = &view.app.code_render_preview {
+                                                                img(preview_path.clone()).size_full().object_fit(ObjectFit::Contain).into_any_element()
+                                                            } else {
+                                                                div().text_sm().text_color(cx.theme().muted_foreground).child("No preview generated. Start typing...").into_any_element()
+                                                            }
+                                                        )
                                                 )
                                         )
                                 )
@@ -1301,6 +1311,160 @@ pub fn render_workspace(
                             )
                     )
                     .into_any_element()) })
+        .children(if view.app.show_gradient_modal {
+            Some(
+                v_flex()
+                    .absolute()
+                    .inset_0()
+                    .bg(gpui::Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.75 })
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        v_flex()
+                            .w(px(540.0))
+                            .p_6()
+                            .gap_4()
+                            .bg(cx.theme().secondary)
+                            .border_1()
+                            .border_color(cx.theme().border)
+                            .rounded_2xl()
+                            .shadow_2xl()
+                            .child(div().text_lg().font_bold().text_color(cx.theme().foreground).child("Advanced Gradient Customiser"))
+                            .child(
+                                v_flex().gap_2()
+                                    .child(div().text_sm().font_bold().child("CSS Gradient Import"))
+                                    .child(
+                                        h_flex().gap_2()
+                                            .child(gpui_component::input::Input::new(&view.gradient_css_input).w_full())
+                                            .child(Button::new("btn_css_apply").child("Import").primary().on_click(cx.listener(|this, _, window, cx| {
+                                                let css = format!("{}", this.gradient_css_input.read(cx).text());
+                                                if let Some(inner) = css.strip_prefix("linear-gradient(").and_then(|s| s.strip_suffix(")")) {
+                                                    let mut raw_parts = Vec::new();
+                                                    let mut current = String::new();
+                                                    let mut depth = 0;
+                                                    for c in inner.chars() {
+                                                        if c == '(' { depth += 1; }
+                                                        else if c == ')' { depth -= 1; }
+
+                                                        if c == ',' && depth == 0 {
+                                                            raw_parts.push(current.trim().to_string());
+                                                            current.clear();
+                                                        } else {
+                                                            current.push(c);
+                                                        }
+                                                    }
+                                                    if !current.trim().is_empty() {
+                                                        raw_parts.push(current.trim().to_string());
+                                                    }
+
+                                                    let mut parts = raw_parts.iter().map(|s| s.as_str());
+                                                    if let Some(first) = parts.next() {
+                                                        let mut new_stops = Vec::new();
+                                                        let mut has_angle = false;
+
+                                                        if first.ends_with("deg") {
+                                                            if let Ok(angle) = first.trim_end_matches("deg").parse::<f32>() {
+                                                                this.app.code_render_advanced_gradient.angle = angle;
+                                                                this.gradient_angle_slider.update(cx, |s, cx| s.set_value(angle, window, cx));
+                                                                has_angle = true;
+                                                            }
+                                                        }
+
+                                                        let parse_part = |p: &str| -> Option<crate::app::GradientStop> {
+                                                            let mut sp = p.split_whitespace();
+                                                            let mut color = String::new();
+                                                            let mut pos_str = String::new();
+
+                                                            if p.starts_with("rgb") || p.starts_with("rgba") {
+                                                                if let Some(end_paren) = p.find(')') {
+                                                                    color = p[..=end_paren].to_string();
+                                                                    pos_str = p[end_paren+1..].trim().to_string();
+                                                                }
+                                                            } else {
+                                                                if let Some(c) = sp.next() { color = c.to_string(); }
+                                                                if let Some(pos) = sp.next() { pos_str = pos.to_string(); }
+                                                            }
+
+                                                            if !color.is_empty() && !pos_str.is_empty() {
+                                                                if pos_str.ends_with("%") {
+                                                                    if let Ok(pos_val) = pos_str.trim_end_matches("%").parse::<f32>() {
+                                                                        return Some(crate::app::GradientStop { color, position: pos_val });
+                                                                    }
+                                                                }
+                                                            }
+                                                            None
+                                                        };
+
+                                                        if !has_angle {
+                                                            if let Some(stop) = parse_part(first) {
+                                                                new_stops.push(stop);
+                                                            }
+                                                        }
+
+                                                        for p in parts {
+                                                            if let Some(stop) = parse_part(p) {
+                                                                new_stops.push(stop);
+                                                            }
+                                                        }
+
+                                                        if !new_stops.is_empty() {
+                                                            this.app.code_render_advanced_gradient.stops = new_stops;
+                                                        }
+                                                    }
+                                                }
+                                                cx.notify();
+                                            })))
+                                    )
+                            )
+                            .child(div().h_px().w_full().bg(cx.theme().border))
+                            .child(
+                                v_flex().gap_2()
+                                    .child(div().text_sm().font_bold().child("Angle (deg)"))
+                                    .child(
+                                        h_flex().gap_2()
+                                            .child(gpui_component::slider::Slider::new(&view.gradient_angle_slider).w_full())
+                                            .child(div().text_xs().w(px(32.0)).child(format!("{}°", view.app.code_render_advanced_gradient.angle)))
+                                    )
+                            )
+                            .child(
+                                v_flex().gap_2()
+                                    .child(div().text_sm().font_bold().child("Color Stops"))
+                                    .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Note: Add stops by typing CSS above and clicking Import."))
+                                    .children(
+                                        view.app.code_render_advanced_gradient.stops.iter().enumerate().map(|(i, stop)| {
+                                            h_flex().gap_2().items_center().justify_between()
+                                                .child(
+                                                    h_flex().gap_2().items_center()
+                                                        .child(
+                                                            div().w_4().h_4().rounded_full().border_1().border_color(cx.theme().border)
+                                                                .bg(if let Ok(rgba) = silicon::utils::ToRgba::to_rgba(stop.color.as_str()) { gpui::Rgba { r: rgba[0] as f32 / 255.0, g: rgba[1] as f32 / 255.0, b: rgba[2] as f32 / 255.0, a: rgba[3] as f32 / 255.0 } } else { gpui::Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 } })
+                                                        )
+                                                        .child(div().text_sm().child(stop.color.clone()))
+                                                )
+                                                .child(div().text_sm().child(format!("{}%", stop.position)))
+                                        })
+                                    )
+                            )
+                            .child(
+                                h_flex().gap_2().justify_end().mt_4()
+                                    .child(Button::new("btn_grad_preview").child("Preview").on_click(cx.listener(|this, _, _, cx| {
+                                        let json = serde_json::to_string(&this.app.code_render_advanced_gradient).unwrap_or_default();
+                                        this.app.code_render_bg_color = format!("gradient_adv:{}", json);
+                                        this.trigger_code_render(cx, false);
+                                        cx.notify();
+                                    })))
+                                    .child(Button::new("btn_grad_apply").child("Apply & Close").primary().on_click(cx.listener(|this, _, _, cx| {
+                                        let json = serde_json::to_string(&this.app.code_render_advanced_gradient).unwrap_or_default();
+                                        this.app.code_render_bg_color = format!("gradient_adv:{}", json);
+                                        this.trigger_code_render(cx, false);
+                                        this.app.show_gradient_modal = false;
+                                        cx.notify();
+                                    })))
+                            )
+                    )
+                    .into_any_element()
+            )
+        } else { None })
 }
 
 fn generate_tailwind_shades(r: u8, g: u8, b: u8) -> Vec<(&'static str, [u8; 3])> {

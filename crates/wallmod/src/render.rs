@@ -27,6 +27,7 @@ pub fn render_code_to_image(
     blur_radius: f32,
     shadow_offset_x: i32,
     shadow_offset_y: i32,
+    editor_bg_style: &str,
 ) -> Result<std::path::PathBuf, String> {
     let ha = ASSETS.get_or_init(HighlightingAssets::new);
     let ps = &ha.syntax_set;
@@ -106,7 +107,20 @@ pub fn render_code_to_image(
             .ok_or_else(|| "No themes available".to_string())?
     };
 
-    let mut h = HighlightLines::new(syntax, theme);
+    let mut theme = theme.clone();
+    if editor_bg_style == "Transparent" {
+        if let Some(mut bg) = theme.settings.background {
+            bg.a = 0;
+            theme.settings.background = Some(bg);
+        }
+    } else if editor_bg_style == "Semi-Blur" {
+        if let Some(mut bg) = theme.settings.background {
+            bg.a = 64;
+            theme.settings.background = Some(bg);
+        }
+    }
+
+    let mut h = HighlightLines::new(syntax, &theme);
     let highlight = LinesWithEndings::from(code)
         .map(|line| h.highlight_line(line, ps))
         .collect::<Result<Vec<_>, _>>()
@@ -114,7 +128,91 @@ pub fn render_code_to_image(
 
     use silicon::utils::{Background, ToRgba};
 
-    let background = if bg_color.starts_with("gradient:") {
+    let background = if bg_color.starts_with("gradient_adv:") {
+        let json_str = bg_color.trim_start_matches("gradient_adv:");
+        let config: crate::app::GradientConfig = serde_json::from_str(json_str).unwrap_or_default();
+
+        let width = 512;
+        let height = 512;
+        let mut grad_img = silicon::image::RgbaImage::new(width, height);
+
+        // CSS angle math: 0deg = Up, 90deg = Right. We need to convert.
+        // CSS angle a: angle in standard math is (90 - a).
+        // Since Y goes down, the standard angle needs further adjustment.
+        let math_angle = (90.0 - config.angle).to_radians();
+        let dir_x = math_angle.cos();
+        let dir_y = -math_angle.sin(); // negative because Y goes down
+
+        let length = (width as f32 * dir_x.abs()) + (height as f32 * dir_y.abs());
+
+        let stops = if config.stops.is_empty() {
+            vec![
+                crate::app::GradientStop {
+                    color: "#000000".into(),
+                    position: 0.0,
+                },
+                crate::app::GradientStop {
+                    color: "#ffffff".into(),
+                    position: 100.0,
+                },
+            ]
+        } else {
+            config.stops.clone()
+        };
+
+        for y in 0..height {
+            for x in 0..width {
+                let dx = x as f32 - (width as f32 / 2.0);
+                let dy = y as f32 - (height as f32 / 2.0);
+                let proj = dx * dir_x + dy * dir_y;
+                let t = ((proj / length) + 0.5).clamp(0.0, 1.0) * 100.0;
+
+                let mut left_stop = &stops[0];
+                let mut right_stop = &stops[stops.len() - 1];
+
+                for i in 0..stops.len() - 1 {
+                    if t >= stops[i].position && t <= stops[i + 1].position {
+                        left_stop = &stops[i];
+                        right_stop = &stops[i + 1];
+                        break;
+                    }
+                }
+
+                if t < stops[0].position {
+                    right_stop = left_stop;
+                }
+                if t > stops[stops.len() - 1].position {
+                    left_stop = right_stop;
+                }
+
+                let range = right_stop.position - left_stop.position;
+                let mix = if range > 0.0 {
+                    (t - left_stop.position) / range
+                } else {
+                    0.0
+                };
+
+                let c1 = left_stop
+                    .color
+                    .as_str()
+                    .to_rgba()
+                    .unwrap_or_else(|_| "#000000".to_rgba().unwrap());
+                let c2 = right_stop
+                    .color
+                    .as_str()
+                    .to_rgba()
+                    .unwrap_or_else(|_| "#000000".to_rgba().unwrap());
+
+                let r = (c1[0] as f32 * (1.0 - mix) + c2[0] as f32 * mix) as u8;
+                let g = (c1[1] as f32 * (1.0 - mix) + c2[1] as f32 * mix) as u8;
+                let b = (c1[2] as f32 * (1.0 - mix) + c2[2] as f32 * mix) as u8;
+                let a = (c1[3] as f32 * (1.0 - mix) + c2[3] as f32 * mix) as u8;
+
+                grad_img.put_pixel(x, y, silicon::image::Rgba([r, g, b, a]));
+            }
+        }
+        Background::Image(grad_img)
+    } else if bg_color.starts_with("gradient:") {
         let parts: Vec<&str> = bg_color
             .trim_start_matches("gradient:")
             .split(',')
@@ -166,7 +264,12 @@ pub fn render_code_to_image(
         .offset_x(shadow_offset_x)
         .offset_y(shadow_offset_y)
         .pad_horiz(pad_horiz)
-        .pad_vert(pad_vert);
+        .pad_vert(pad_vert)
+        .window_blur_radius(if editor_bg_style == "Semi-Blur" {
+            15.0
+        } else {
+            0.0
+        });
 
     let mut builder = ImageFormatterBuilder::<String>::new()
         .shadow_adder(shadow)
@@ -174,14 +277,8 @@ pub fn render_code_to_image(
         .line_offset(line_offset)
         .line_pad(line_pad)
         .window_controls(window_controls)
-        .tab_width(tab_width);
-
-    if corner_radius == 0 {
-        builder = builder.round_corner(false);
-    } else {
-        builder = builder.round_corner(true);
-        // Note: Silicon fork hardcodes corner radius to 15 unless we fork ImageFormatter further.
-    }
+        .tab_width(tab_width)
+        .corner_radius(corner_radius);
 
     if !font_vec.is_empty() {
         builder = builder.font(font_vec);
@@ -191,7 +288,7 @@ pub fn render_code_to_image(
         .build()
         .map_err(|e| format!("Formatter build error: {}", e))?;
 
-    let image = formatter.format(&highlight, theme);
+    let image = formatter.format(&highlight, &theme);
 
     let out_path = std::env::temp_dir().join(format!(
         "wallmod_render_{}.png",

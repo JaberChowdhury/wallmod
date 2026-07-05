@@ -20,12 +20,18 @@ pub struct WallmodView {
     pub contrast_slider: Entity<SliderState>,
     pub saturation_slider: Entity<SliderState>,
     pub hue_slider: Entity<SliderState>,
+    pub gradient_angle_slider: Entity<SliderState>,
     pub palette_r_slider: Entity<SliderState>,
     pub palette_g_slider: Entity<SliderState>,
     pub palette_b_slider: Entity<SliderState>,
     pub palette_hex_input: Entity<gpui_component::input::InputState>,
     pub code_render_input: Entity<gpui_component::input::InputState>,
+    pub gradient_css_input: Entity<gpui_component::input::InputState>,
+    pub gradient_stop_color_pickers: Vec<Entity<gpui_component::color_picker::ColorPickerState>>,
+    pub gradient_stop_pos_inputs: Vec<Entity<gpui_component::input::InputState>>,
     pub bg_color_picker: Entity<gpui_component::color_picker::ColorPickerState>,
+    pub bg_gradient_c1_picker: Entity<gpui_component::color_picker::ColorPickerState>,
+    pub bg_gradient_c2_picker: Entity<gpui_component::color_picker::ColorPickerState>,
     pub custom_palette_color_picker: Entity<gpui_component::color_picker::ColorPickerState>,
     pub shader_inputs:
         std::collections::HashMap<usize, [Entity<gpui_component::input::InputState>; 4]>,
@@ -64,10 +70,18 @@ impl WallmodView {
         });
         let hue_slider = cx.new(|_| {
             SliderState::new()
+                .min(-180.0)
+                .max(180.0)
+                .step(1.0)
+                .default_value(0.0)
+        });
+
+        let gradient_angle_slider = cx.new(|_| {
+            SliderState::new()
                 .min(0.0)
                 .max(360.0)
                 .step(1.0)
-                .default_value(0.0)
+                .default_value(45.0)
         });
 
         let mut subscriptions = Vec::new();
@@ -288,6 +302,20 @@ impl WallmodView {
                 .placeholder("Enter code here or select a file...")
         });
 
+        let gradient_css_input = cx.new(|cx| {
+            gpui_component::input::InputState::new(window, cx)
+                .placeholder("e.g. linear-gradient(90deg, #ff0000 0%, #00ff00 100%)")
+        });
+
+        subscriptions.push(cx.subscribe(
+            &code_render_input,
+            |this, _, event: &gpui_component::input::InputEvent, cx| {
+                if let gpui_component::input::InputEvent::Change = event {
+                    // Live preview disabled per user request
+                }
+            },
+        ));
+
         let bg_color_picker =
             cx.new(|cx| gpui_component::color_picker::ColorPickerState::new(window, cx));
         subscriptions.push(cx.subscribe(&bg_color_picker, |this, _, ev, cx| {
@@ -303,6 +331,56 @@ impl WallmodView {
                 } else {
                     this.app.code_render_bg_color = format!("#{r:02x}{g:02x}{b:02x}{a:02x}");
                 }
+                cx.notify();
+            }
+        }));
+
+        let bg_gradient_c1_picker =
+            cx.new(|cx| gpui_component::color_picker::ColorPickerState::new(window, cx));
+        subscriptions.push(cx.subscribe(&bg_gradient_c1_picker, |this, _, ev, cx| {
+            let gpui_component::color_picker::ColorPickerEvent::Change(hsla) = ev;
+            if let Some(color) = hsla {
+                let rgba = gpui::Rgba::from(*color);
+                let r = (rgba.r * 255.0) as u8;
+                let g = (rgba.g * 255.0) as u8;
+                let b = (rgba.b * 255.0) as u8;
+                let a = (rgba.a * 255.0) as u8;
+                let hex = if a == 255 {
+                    format!("#{r:02x}{g:02x}{b:02x}")
+                } else {
+                    format!("#{r:02x}{g:02x}{b:02x}{a:02x}")
+                };
+                this.app.code_render_bg_grad_c1 = hex;
+                this.app.code_render_bg_color = format!(
+                    "gradient:{},{}",
+                    this.app.code_render_bg_grad_c1, this.app.code_render_bg_grad_c2
+                );
+                this.trigger_code_render(cx, true);
+                cx.notify();
+            }
+        }));
+
+        let bg_gradient_c2_picker =
+            cx.new(|cx| gpui_component::color_picker::ColorPickerState::new(window, cx));
+        subscriptions.push(cx.subscribe(&bg_gradient_c2_picker, |this, _, ev, cx| {
+            let gpui_component::color_picker::ColorPickerEvent::Change(hsla) = ev;
+            if let Some(color) = hsla {
+                let rgba = gpui::Rgba::from(*color);
+                let r = (rgba.r * 255.0) as u8;
+                let g = (rgba.g * 255.0) as u8;
+                let b = (rgba.b * 255.0) as u8;
+                let a = (rgba.a * 255.0) as u8;
+                let hex = if a == 255 {
+                    format!("#{r:02x}{g:02x}{b:02x}")
+                } else {
+                    format!("#{r:02x}{g:02x}{b:02x}{a:02x}")
+                };
+                this.app.code_render_bg_grad_c2 = hex;
+                this.app.code_render_bg_color = format!(
+                    "gradient:{},{}",
+                    this.app.code_render_bg_grad_c1, this.app.code_render_bg_grad_c2
+                );
+                this.trigger_code_render(cx, true);
                 cx.notify();
             }
         }));
@@ -337,12 +415,18 @@ impl WallmodView {
             contrast_slider,
             saturation_slider,
             hue_slider,
+            gradient_angle_slider,
             palette_r_slider,
             palette_g_slider,
             palette_b_slider,
             palette_hex_input,
             code_render_input,
+            gradient_css_input,
+            gradient_stop_color_pickers: Vec::new(),
+            gradient_stop_pos_inputs: Vec::new(),
             bg_color_picker,
+            bg_gradient_c1_picker,
+            bg_gradient_c2_picker,
             custom_palette_color_picker,
             shader_inputs: std::collections::HashMap::new(),
             subscriptions,
@@ -776,6 +860,101 @@ impl Render for WallmodView {
 }
 
 impl WallmodView {
+    pub fn trigger_code_render(&mut self, cx: &mut Context<Self>, silent: bool) {
+        let code_text = self.code_render_input.read(cx).text().to_string();
+        if code_text.trim().is_empty() {
+            if !silent {
+                self.app.state = crate::app::AppState::Notice("Code is empty.".to_string());
+                cx.notify();
+            }
+            return;
+        }
+
+        let lang = self.app.code_render_language.clone();
+        let theme = self.app.code_render_theme.clone();
+        let bg_color = self.app.code_render_bg_color.clone();
+        let pad_horiz = self.app.code_render_pad_horiz;
+        let pad_vert = self.app.code_render_pad_vert;
+        let radius = self.app.code_render_corner_radius;
+        let font = self.app.code_render_font.clone();
+        let favorites = self.app.favorite_colors.clone();
+        let line_number = self.app.code_render_line_number;
+        let line_offset = self.app.code_render_line_offset;
+        let line_pad = self.app.code_render_line_pad;
+        let window_controls = self.app.code_render_window_controls;
+        let tab_width = self.app.code_render_tab_width;
+        let shadow_color = self.app.code_render_shadow_color.clone();
+        let blur_radius = self.app.code_render_blur_radius;
+        let shadow_offset_x = self.app.code_render_shadow_offset_x;
+        let shadow_offset_y = self.app.code_render_shadow_offset_y;
+        let editor_bg_style = self.app.code_render_editor_bg_style.clone();
+
+        if !silent {
+            self.app.state = crate::app::AppState::Loading(0.0, "Rendering Code...".to_string());
+            cx.notify();
+        }
+
+        let (tx, rx) = std::sync::mpsc::channel::<Result<std::path::PathBuf, String>>();
+        std::thread::spawn(move || {
+            let res = crate::render::render_code_to_image(
+                &code_text,
+                &lang,
+                &theme,
+                &bg_color,
+                pad_horiz,
+                pad_vert,
+                radius,
+                &font,
+                &favorites,
+                line_number,
+                line_offset,
+                line_pad,
+                window_controls,
+                tab_width,
+                &shadow_color,
+                blur_radius,
+                shadow_offset_x,
+                shadow_offset_y,
+                &editor_bg_style,
+            );
+            let _ = tx.send(res);
+        });
+
+        let task = cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(50))
+                .await;
+            match rx.try_recv() {
+                Ok(Ok(path)) => {
+                    let _ = cx.update(|cx| {
+                        this.update(cx, |view, cx| {
+                            view.app.code_render_preview = Some(path);
+                            if !silent {
+                                view.app.state = crate::app::AppState::Idle;
+                            }
+                            cx.notify();
+                        })
+                    });
+                    break;
+                },
+                Ok(Err(msg)) => {
+                    let _ = cx.update(|cx| {
+                        this.update(cx, |view, cx| {
+                            if !silent {
+                                view.app.state = crate::app::AppState::Notice(msg);
+                            }
+                            cx.notify();
+                        })
+                    });
+                    break;
+                },
+                Err(std::sync::mpsc::TryRecvError::Empty) => continue,
+                Err(_) => break,
+            }
+        });
+        task.detach();
+    }
+
     pub fn open_image_from_path(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             let path_clone = path.clone();

@@ -15,15 +15,42 @@ impl ToRgba for str {
     type Target = Result<Rgba<u8>, ParseColorError>;
 
     fn to_rgba(&self) -> Self::Target {
-        if self.as_bytes()[0] != b'#' {
+        let s = self.trim();
+
+        if s.starts_with("rgba(") && s.ends_with(")") {
+            let inner = &s[5..s.len() - 1];
+            let mut parts = inner.split(',').map(|p| p.trim());
+            let r = parts.next().unwrap_or("0").parse::<u8>().unwrap_or(0);
+            let g = parts.next().unwrap_or("0").parse::<u8>().unwrap_or(0);
+            let b = parts.next().unwrap_or("0").parse::<u8>().unwrap_or(0);
+            let a_str = parts.next().unwrap_or("1");
+            let a = if a_str.contains('.') {
+                (a_str.parse::<f32>().unwrap_or(1.0) * 255.0) as u8
+            } else if a_str.ends_with('%') {
+                ((a_str.trim_end_matches('%').parse::<f32>().unwrap_or(100.0) / 100.0) * 255.0)
+                    as u8
+            } else {
+                a_str.parse::<u8>().unwrap_or(255) // some might write rgba(0,0,0,255)
+            };
+            return Ok(Rgba([r, g, b, a]));
+        } else if s.starts_with("rgb(") && s.ends_with(")") {
+            let inner = &s[4..s.len() - 1];
+            let mut parts = inner.split(',').map(|p| p.trim());
+            let r = parts.next().unwrap_or("0").parse::<u8>().unwrap_or(0);
+            let g = parts.next().unwrap_or("0").parse::<u8>().unwrap_or(0);
+            let b = parts.next().unwrap_or("0").parse::<u8>().unwrap_or(0);
+            return Ok(Rgba([r, g, b, 255]));
+        }
+
+        if s.is_empty() || s.as_bytes()[0] != b'#' {
             return Err(ParseColorError::InvalidDigit);
         }
-        let mut color = u32::from_str_radix(&self[1..], 16)?;
+        let mut color = u32::from_str_radix(&s[1..], 16)?;
 
-        match self.len() {
+        match s.len() {
             // RGB or RGBA
             4 | 5 => {
-                let a = if self.len() == 5 {
+                let a = if s.len() == 5 {
                     let alpha = (color & 0xf) as u8;
                     color >>= 4;
                     alpha
@@ -39,7 +66,7 @@ impl ToRgba for str {
             },
             // RRGGBB or RRGGBBAA
             7 | 9 => {
-                let alpha = if self.len() == 9 {
+                let alpha = if s.len() == 9 {
                     let alpha = (color & 0xff) as u8;
                     color >>= 8;
                     alpha
@@ -146,6 +173,7 @@ pub struct ShadowAdder {
     pad_vert: u32,
     offset_x: i32,
     offset_y: i32,
+    window_blur_radius: f32,
 }
 
 impl ShadowAdder {
@@ -158,6 +186,7 @@ impl ShadowAdder {
             pad_vert: 100,
             offset_x: 0,
             offset_y: 0,
+            window_blur_radius: 0.0,
         }
     }
 
@@ -176,6 +205,11 @@ impl ShadowAdder {
     /// Set the shadow size
     pub fn blur_radius(mut self, sigma: f32) -> Self {
         self.blur_radius = sigma;
+        self
+    }
+
+    pub fn window_blur_radius(mut self, sigma: f32) -> Self {
+        self.window_blur_radius = sigma;
         self
     }
 
@@ -217,8 +251,24 @@ impl ShadowAdder {
 
             shadow = crate::blur::gaussian_blur(shadow, self.blur_radius);
         }
-        // it's to slow!
-        // shadow = blur(&shadow, self.blur_radius);
+
+        if self.window_blur_radius > 0.0 {
+            let mut window_bg = image::imageops::crop_imm(
+                &shadow,
+                self.pad_horiz,
+                self.pad_vert,
+                image.width(),
+                image.height(),
+            )
+            .to_image();
+            window_bg = crate::blur::gaussian_blur(window_bg, self.window_blur_radius);
+            image::imageops::overlay(
+                &mut shadow,
+                &window_bg,
+                self.pad_horiz as i64,
+                self.pad_vert as i64,
+            );
+        }
 
         // copy the original image to the top of it
         copy_alpha(image, &mut shadow, self.pad_horiz, self.pad_vert);

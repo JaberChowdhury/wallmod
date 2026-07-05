@@ -8787,6 +8787,8 @@ dependencies = [
  "pollster 0.3.0",
  "rayon",
  "rfd",
+ "serde",
+ "serde_json",
  "silicon",
  "syntect",
  "tokio",

@@ -34,9 +34,9 @@ pub struct ImageFormatter<T> {
     /// show line number
     /// Default: true
     line_number: bool,
-    /// round corner
-    /// Default: true
-    round_corner: bool,
+    /// corner radius
+    /// Default: 12
+    corner_radius: u32,
     /// pad between code and line number
     /// Default: 6
     line_number_pad: u32,
@@ -72,8 +72,8 @@ pub struct ImageFormatterBuilder<S> {
     window_controls: bool,
     /// Window title
     window_title: Option<String>,
-    /// Whether round the corner of the image
-    round_corner: bool,
+    /// Corner radius of the image
+    corner_radius: u32,
     /// Shadow adder,
     shadow_adder: Option<ShadowAdder>,
     /// Tab width
@@ -90,7 +90,7 @@ impl<S: AsRef<str> + Default> ImageFormatterBuilder<S> {
             line_number: true,
             window_controls: true,
             window_title: None,
-            round_corner: true,
+            corner_radius: 12,
             tab_width: 4,
             ..Default::default()
         }
@@ -138,9 +138,9 @@ impl<S: AsRef<str> + Default> ImageFormatterBuilder<S> {
         self
     }
 
-    /// Whether round the corner
-    pub fn round_corner(mut self, b: bool) -> Self {
-        self.round_corner = b;
+    /// Corner radius of the image
+    pub fn corner_radius(mut self, r: u32) -> Self {
+        self.corner_radius = r;
         self
     }
 
@@ -185,7 +185,7 @@ impl<S: AsRef<str> + Default> ImageFormatterBuilder<S> {
             line_number_pad: 6,
             line_number_chars: 0,
             highlight_lines: self.highlight_lines,
-            round_corner: self.round_corner,
+            corner_radius: self.corner_radius,
             shadow_adder: self.shadow_adder,
             tab_width: self.tab_width,
             font,
@@ -381,8 +381,8 @@ impl<T: TextLineDrawer> ImageFormatter<T> {
             add_window_controls(&mut image, &params);
         }
 
-        if self.round_corner {
-            round_corner(&mut image, 12);
+        if self.corner_radius > 0 {
+            round_corner(&mut image, self.corner_radius);
         }
 
         if let Some(adder) = &self.shadow_adder {

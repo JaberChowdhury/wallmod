@@ -61,9 +61,9 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
         .child(
             match sidebar_tab {
                 SidebarTab::CodeRender => {
-                    let langs = ["rust", "python", "go", "cpp", "c", "javascript", "typescript", "html", "css", "json", "bash"];
+                    let langs = ["rust", "python", "go", "cpp", "c", "javascript", "typescript", "html", "css", "json", "bash", "java", "csharp", "ruby", "swift", "php", "sql", "markdown", "yaml", "xml", "kotlin", "scala", "perl", "haskell", "lua", "toml", "dart", "r", "objective-c"];
                     let themes = ["Dracula", "GitHub", "Monokai Extended", "Solarized (dark)", "Solarized (light)", "1337", "Coldark-Dark", "Custom Preset"];
-                    let fonts = ["Hack", "Fira Code", "JetBrains Mono", "Cascadia Code", "Roboto Mono"];
+                    let fonts = view.app.available_fonts.clone();
                     let view_entity = cx.entity().clone();
 
                     v_flex().gap_4().w_full().p_4()
@@ -139,12 +139,13 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                         .w_full()
                                         .dropdown_menu({
                                             let ve = view_entity.clone();
+                                            let fonts = fonts.clone();
                                             move |mut menu, window, _| {
-                                                for &name in fonts.iter() {
-                                                    let n = name.to_string();
+                                                for name in fonts.iter() {
+                                                    let n = name.clone();
                                                     let ve = ve.clone();
                                                     menu = menu.item(
-                                                        PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
+                                                        PopupMenuItem::new(name.clone()).on_click(window.listener_for(&ve, move |this, _, _, cx| {
                                                             this.app.code_render_font = n.clone();
                                                             cx.notify();
                                                         }))
@@ -159,9 +160,96 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                         // Formatting Controls
                         .child(
                             v_flex().gap_2().w_full()
-                                .child(div().text_xs().font_bold().child("Background Color"))
+                                .child(
+                                    h_flex().gap_2().w_full().justify_between()
+                                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Editor BG:"))
+                                        .child(
+                                            Button::new("ws_editor_bg_dropdown")
+                                                .label(view.app.code_render_editor_bg_style.to_string())
+                                                .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
+                                                .small().outline()
+                                                .dropdown_menu({
+                                                    let ve = view_entity.clone();
+                                                    let styles = ["Solid", "Transparent", "Semi-Blur"];
+                                                    move |mut menu, window, _| {
+                                                        for &name in styles.iter() {
+                                                            let n = name.to_string();
+                                                            let ve = ve.clone();
+                                                            menu = menu.item(
+                                                                PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
+                                                                    this.app.code_render_editor_bg_style = n.clone();
+                                                                    // Live preview disabled
+                                                                    cx.notify();
+                                                                }))
+                                                            );
+                                                        }
+                                                        menu
+                                                    }
+                                                })
+                                        )
+                                )
+                                .child(div().text_xs().font_bold().mt_2().child("Solid Background"))
                                 .child(
                                     gpui_component::color_picker::ColorPicker::new(&view.bg_color_picker)
+                                )
+                                .child(div().text_xs().font_bold().mt_2().child("Background Presets"))
+                                .child(
+                                    Button::new("ws_canvas_bg_dropdown")
+                                        .label({
+                                            if view.app.code_render_bg_color.starts_with("gradient_adv:") {
+                                                "Advanced Gradient".to_string()
+                                            } else if view.app.code_render_bg_color.starts_with("gradient:") {
+                                                let presets = [
+                                                    ("Ocean", "gradient:#2b5876,#4e4376"),
+                                                    ("Sunset", "gradient:#ff7e5f,#feb47b"),
+                                                    ("Cyberpunk", "gradient:#ff0055,#00d4ff"),
+                                                    ("Forest", "gradient:#11998e,#38ef7d"),
+                                                ];
+                                                presets.iter()
+                                                    .find(|(_, v)| *v == view.app.code_render_bg_color)
+                                                    .map(|(n, _)| *n)
+                                                    .unwrap_or("Custom Gradient")
+                                                    .to_string()
+                                            } else {
+                                                view.app.code_render_bg_color.clone()
+                                            }
+                                        })
+                                        .child(gpui::svg().path("chevron-down.svg").size_4().text_color(cx.theme().primary))
+                                        .w_full().outline()
+                                        .dropdown_menu({
+                                            let ve = view_entity.clone();
+                                            let presets = [
+                                                ("Solid", "#abb8c3"),
+                                                ("Ocean", "gradient:#2b5876,#4e4376"),
+                                                ("Sunset", "gradient:#ff7e5f,#feb47b"),
+                                                ("Cyberpunk", "gradient:#ff0055,#00d4ff"),
+                                                ("Forest", "gradient:#11998e,#38ef7d"),
+                                            ];
+                                            move |mut menu, window, _| {
+                                                for (name, val) in presets.iter() {
+                                                    let v = val.to_string();
+                                                    let ve = ve.clone();
+                                                    menu = menu.item(
+                                                        PopupMenuItem::new(*name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
+                                                            this.app.code_render_bg_color = v.clone();
+                                                            // Live preview disabled
+                                                            cx.notify();
+                                                        }))
+                                                    );
+                                                }
+                                                menu
+                                            }
+                                        })
+                                )
+                                .child(div().text_xs().font_bold().mt_2().child("Gradient Customiser"))
+                                .child(
+                                    Button::new("btn_open_gradient_modal")
+                                        .label("Open Gradient Editor")
+                                        .w_full()
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.app.show_gradient_modal = true;
+                                            cx.notify();
+                                        }))
                                 )
                                 .child(div().text_xs().font_bold().mt_2().child("Padding & Corner"))
                                 .child(
@@ -236,69 +324,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                 .primary()
                                 .w_full()
                                 .on_click(cx.listener(|this, _, _, cx| {
-                                    let code_text = this.code_render_input.read(cx).text().to_string();
-                                    if code_text.trim().is_empty() {
-                                        this.app.state = crate::app::AppState::Notice("Code is empty.".to_string());
-                                        cx.notify();
-                                        return;
-                                    }
-
-                                    let lang = this.app.code_render_language.clone();
-                                    let theme = this.app.code_render_theme.clone();
-                                    let bg_color = this.app.code_render_bg_color.clone();
-                                    let pad_horiz = this.app.code_render_pad_horiz;
-                                    let pad_vert = this.app.code_render_pad_vert;
-                                    let radius = this.app.code_render_corner_radius;
-                                    let font = this.app.code_render_font.clone();
-                                    let favorites = this.app.favorite_colors.clone();
-                                    let line_number = this.app.code_render_line_number;
-                                    let line_offset = this.app.code_render_line_offset;
-                                    let line_pad = this.app.code_render_line_pad;
-                                    let window_controls = this.app.code_render_window_controls;
-                                    let tab_width = this.app.code_render_tab_width;
-                                    let shadow_color = this.app.code_render_shadow_color.clone();
-                                    let blur_radius = this.app.code_render_blur_radius;
-                                    let shadow_offset_x = this.app.code_render_shadow_offset_x;
-                                    let shadow_offset_y = this.app.code_render_shadow_offset_y;
-
-                                    this.app.state = crate::app::AppState::Loading(0.0, "Rendering Code...".to_string());
-                                    cx.notify();
-
-                                    let (tx, rx) = std::sync::mpsc::channel::<Result<std::path::PathBuf, String>>();
-                                    std::thread::spawn(move || {
-                                        let res = crate::render::render_code_to_image(
-                                            &code_text, &lang, &theme, &bg_color, pad_horiz, pad_vert, radius, &font, &favorites,
-                                            line_number, line_offset, line_pad, window_controls, tab_width, &shadow_color, blur_radius, shadow_offset_x, shadow_offset_y
-                                        );
-                                        let _ = tx.send(res);
-                                    });
-
-                                    let task = cx.spawn(async move |this, cx| {
-                                        loop {
-                                            cx.background_executor().timer(std::time::Duration::from_millis(50)).await;
-                                            match rx.try_recv() {
-                                                Ok(Ok(path)) => {
-                                                    let _ = cx.update(|cx| this.update(cx, |view, cx| {
-                                                        view.app.code_render_preview = Some(path);
-                                                        view.app.state = crate::app::AppState::Idle;
-                                                        cx.notify();
-                                                    }));
-                                                    break;
-                                                }
-                                                Ok(Err(msg)) => {
-                                                    let _ = cx.update(|cx| this.update(cx, |view, cx| {
-                                                        view.app.state = crate::app::AppState::Notice(msg);
-                                                        cx.notify();
-                                                    }));
-                                                    break;
-                                                }
-                                                Err(std::sync::mpsc::TryRecvError::Empty) => continue,
-                                                Err(_) => break,
-                                            }
-                                        }
-                                    });
-                                    task.detach();
-                                    cx.notify();
+                                    this.trigger_code_render(cx, false);
                                 }))
                         )
                         .child(

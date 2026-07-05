@@ -27,6 +27,14 @@ use imageproc::pixelops::weighted_sum;
 use pathfinder_geometry::transform2d::Transform2F;
 use std::collections::HashMap;
 use std::sync::Arc;
+
+pub fn get_system_fonts() -> Vec<String> {
+    let source = SystemSource::new();
+    let mut fonts = source.all_families().unwrap_or_default();
+    fonts.sort();
+    fonts.dedup();
+    fonts
+}
 use syntect::highlighting;
 
 /// a single line text drawer
@@ -182,6 +190,14 @@ impl ImageFont {
                     }
                 },
                 _ => (),
+            }
+        }
+
+        if !fonts.contains_key(&REGULAR) {
+            if let Some(handle) = handles.first() {
+                if let Ok(font) = handle.load() {
+                    fonts.insert(REGULAR, font);
+                }
             }
         }
 

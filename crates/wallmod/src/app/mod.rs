@@ -26,6 +26,36 @@ fn par_correct_image(image: &mut image::RgbaImage, hald_clut: &image::RgbImage) 
     });
 }
 
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct GradientStop {
+    pub color: String,
+    pub position: f32, // 0.0 to 100.0
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct GradientConfig {
+    pub angle: f32,
+    pub stops: Vec<GradientStop>,
+}
+
+impl Default for GradientConfig {
+    fn default() -> Self {
+        Self {
+            angle: 45.0,
+            stops: vec![
+                GradientStop {
+                    color: "#ff0000".into(),
+                    position: 0.0,
+                },
+                GradientStop {
+                    color: "#0000ff".into(),
+                    position: 100.0,
+                },
+            ],
+        }
+    }
+}
+
 /// Core Application Struct. Contains zero GUI framework dependencies.
 pub struct WallmodApp {
     pub needs_hex_sync: bool,
@@ -104,10 +134,16 @@ pub struct WallmodApp {
     pub code_render_language: String,
     pub code_render_theme: String,
     pub code_render_bg_color: String,
+    pub code_render_bg_grad_c1: String,
+    pub code_render_bg_grad_c2: String,
+    pub code_render_advanced_gradient: GradientConfig,
+    pub show_gradient_modal: bool,
+    pub css_gradient_input: String,
     pub code_render_pad_horiz: u32,
     pub code_render_pad_vert: u32,
     pub code_render_corner_radius: u32,
     pub code_render_font: String,
+    pub available_fonts: Vec<String>,
 
     // Comprehensive Silicon Features
     pub code_render_line_number: bool,
@@ -119,6 +155,7 @@ pub struct WallmodApp {
     pub code_render_blur_radius: f32,
     pub code_render_shadow_offset_x: i32,
     pub code_render_shadow_offset_y: i32,
+    pub code_render_editor_bg_style: String,
 
     pub code_render_preview: Option<PathBuf>,
     pub show_language_dropdown: bool,
@@ -222,10 +259,16 @@ impl WallmodApp {
             code_render_language: "rust".to_string(),
             code_render_theme: "Dracula".to_string(),
             code_render_bg_color: "#abb8c3".to_string(),
+            code_render_bg_grad_c1: "#2b5876".to_string(),
+            code_render_bg_grad_c2: "#4e4376".to_string(),
+            code_render_advanced_gradient: GradientConfig::default(),
+            show_gradient_modal: false,
+            css_gradient_input: "".to_string(),
             code_render_pad_horiz: 80,
             code_render_pad_vert: 100,
             code_render_corner_radius: 5,
             code_render_font: "Hack".to_string(),
+            available_fonts: silicon::font::get_system_fonts(),
             code_render_line_number: true,
             code_render_line_offset: 1,
             code_render_line_pad: 2,
@@ -235,6 +278,7 @@ impl WallmodApp {
             code_render_blur_radius: 0.0,
             code_render_shadow_offset_x: 0,
             code_render_shadow_offset_y: 0,
+            code_render_editor_bg_style: "Solid".to_string(),
             code_render_preview: None,
             show_language_dropdown: false,
             show_theme_dropdown: false,
