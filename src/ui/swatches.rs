@@ -22,7 +22,10 @@ pub fn view(current_theme: &ThemeSource, is_dark: bool) -> Element<'_, crate::ap
                     rgb[1] as f32 / 255.0,
                     rgb[2] as f32 / 255.0,
                 ))),
-                border: Border { radius: RADIUS_SM.into(), ..Default::default() },
+                border: Border {
+                    radius: RADIUS_SM.into(),
+                    ..Default::default()
+                },
                 ..Default::default()
             });
         swatches_row = swatches_row.push(swatch);

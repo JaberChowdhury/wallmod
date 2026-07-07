@@ -1,7 +1,7 @@
+use crate::app::Message;
+use crate::modules::histogram::HistogramData;
 use iced::widget::canvas::{self, Canvas, Frame, Geometry, Program, Stroke};
 use iced::{Color, Element, Length, Point, Rectangle};
-use crate::modules::histogram::HistogramData;
-use crate::app::Message;
 
 pub struct HistogramChart<'a> {
     data: &'a HistogramData,
@@ -32,7 +32,7 @@ impl<'a> Program<Message> for HistogramChart<'a> {
         _cursor: iced::mouse::Cursor,
     ) -> Vec<Geometry> {
         let mut frame = Frame::new(renderer, bounds.size());
-        
+
         // Find max with log scaling
         // To make smaller details visible, we apply a logarithmic scale:
         // y = log(count + 1)
@@ -40,7 +40,7 @@ impl<'a> Program<Message> for HistogramChart<'a> {
         if max == 0.0 {
             return vec![frame.into_geometry()];
         }
-        
+
         let max_log = (max + 1.0).ln();
         let w = bounds.width;
         let h = bounds.height;
@@ -62,18 +62,37 @@ impl<'a> Program<Message> for HistogramChart<'a> {
             let path = path_builder.build();
 
             f.fill(&path, color);
-            
+
             // outline
             let mut stroke_color = color;
             stroke_color.a = 0.9; // More opaque border
-            f.stroke(&path, Stroke::default().with_color(stroke_color).with_width(1.0));
+            f.stroke(
+                &path,
+                Stroke::default().with_color(stroke_color).with_width(1.0),
+            );
         };
 
         // Draw RGB and Luma channels
-        draw_channel(&mut frame, &self.data.r, Color::from_rgba(1.0, 0.2, 0.2, 0.35));
-        draw_channel(&mut frame, &self.data.g, Color::from_rgba(0.2, 1.0, 0.2, 0.35));
-        draw_channel(&mut frame, &self.data.b, Color::from_rgba(0.3, 0.5, 1.0, 0.35));
-        draw_channel(&mut frame, &self.data.luma, Color::from_rgba(0.9, 0.9, 0.9, 0.25));
+        draw_channel(
+            &mut frame,
+            &self.data.r,
+            Color::from_rgba(1.0, 0.2, 0.2, 0.35),
+        );
+        draw_channel(
+            &mut frame,
+            &self.data.g,
+            Color::from_rgba(0.2, 1.0, 0.2, 0.35),
+        );
+        draw_channel(
+            &mut frame,
+            &self.data.b,
+            Color::from_rgba(0.3, 0.5, 1.0, 0.35),
+        );
+        draw_channel(
+            &mut frame,
+            &self.data.luma,
+            Color::from_rgba(0.9, 0.9, 0.9, 0.25),
+        );
 
         vec![frame.into_geometry()]
     }

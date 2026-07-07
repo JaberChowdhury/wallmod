@@ -42,7 +42,7 @@ pub enum Icon {
 impl Icon {
     pub fn to_char(self) -> char {
         match self {
-            Icon::Settings => '\u{F3E5}', 
+            Icon::Settings => '\u{F3E5}',
             Icon::Palette => '\u{F498}',
             Icon::Terminal => '\u{F5BF}',
             Icon::Folder => '\u{F3D7}',
@@ -79,6 +79,5 @@ impl Icon {
 
 /// The global helper function to render an icon in the Iced UI
 pub fn icon<'a>(icon: Icon) -> iced::widget::Text<'a> {
-    text(icon.to_char().to_string())
-        .font(ICON_FONT)
+    text(icon.to_char().to_string()).font(ICON_FONT)
 }

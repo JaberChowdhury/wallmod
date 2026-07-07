@@ -2,7 +2,9 @@
 
 use crate::app::{Message, WallmodApp};
 use crate::ui::icon::{icon, Icon};
-use crate::ui::theme::{button_style, panel_container_style, txt_muted, txt_primary, ButtonVariant};
+use crate::ui::theme::{
+    button_style, panel_container_style, txt_muted, txt_primary, ButtonVariant,
+};
 use iced::widget::{button, container, row, space, text};
 use iced::{Alignment, Element, Length};
 
@@ -30,18 +32,28 @@ pub fn view(app: &WallmodApp) -> Element<'_, Message> {
 
     let theme_toggle = button(
         row![
-            icon(if is_dark { Icon::Moon } else { Icon::Sun }).size(14).color(tp),
-            text(if is_dark { "Dark Mode" } else { "Light Mode" }).size(12).color(tp)
-        ].spacing(6).align_y(Alignment::Center)
+            icon(if is_dark { Icon::Moon } else { Icon::Sun })
+                .size(14)
+                .color(tp),
+            text(if is_dark { "Dark Mode" } else { "Light Mode" })
+                .size(12)
+                .color(tp)
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center),
     )
-        .padding([6, 12])
-        .on_press(Message::ToggleAppTheme)
-        .style(|theme, status| button_style(theme, status, ButtonVariant::Secondary));
+    .padding([6, 12])
+    .on_press(Message::ToggleAppTheme)
+    .style(|theme, status| button_style(theme, status, ButtonVariant::Secondary));
 
     let mut tabs_row = row![].spacing(8);
     for tab in crate::app::state::AppTab::ALL {
         let is_active = app.active_tab() == *tab;
-        let variant = if is_active { ButtonVariant::Primary } else { ButtonVariant::Ghost };
+        let variant = if is_active {
+            ButtonVariant::Primary
+        } else {
+            ButtonVariant::Ghost
+        };
         let tab_icon = match tab {
             crate::app::state::AppTab::Themer => Icon::Palette,
             crate::app::state::AppTab::Upscaler => Icon::ArrowsAngleExpand,
@@ -53,12 +65,14 @@ pub fn view(app: &WallmodApp) -> Element<'_, Message> {
             row![
                 icon(tab_icon).size(14).color(c),
                 text(tab.to_string()).size(13).color(c),
-            ].spacing(6).align_y(Alignment::Center)
+            ]
+            .spacing(6)
+            .align_y(Alignment::Center),
         )
         .padding([6, 12])
         .on_press(Message::AppTabChanged(*tab))
         .style(move |theme, status| button_style(theme, status, variant));
-        
+
         tabs_row = tabs_row.push(btn);
     }
 

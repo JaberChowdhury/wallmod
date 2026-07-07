@@ -1,12 +1,12 @@
 //! Central UI module assembling modular Shadcn components.
 
 pub mod header;
+pub mod histogram;
+pub mod icon;
 pub mod sidebar;
 pub mod swatches;
 pub mod theme;
 pub mod workspace;
-pub mod histogram;
-pub mod icon;
 
 use crate::app::{Message, WallmodApp};
 use iced::widget::{column, row};

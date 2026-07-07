@@ -173,17 +173,39 @@ impl WallmodApp {
         )
     }
 
-    pub fn blur_sigma(&self) -> f32 { self.blur_sigma }
-    pub fn seam_carve_target(&self) -> u32 { self.seam_carve_target }
-    pub fn dither_enabled(&self) -> bool { self.dither_enabled }
-    pub fn active_tab(&self) -> crate::app::state::AppTab { self.active_tab }
-    pub fn extracted_colors(&self) -> Option<&Vec<String>> { self.extracted_colors.as_ref() }
-    pub fn histogram_data(&self) -> Option<&crate::modules::histogram::HistogramData> { self.histogram_data.as_ref() }
-    pub fn daemon_enabled(&self) -> bool { self.daemon_enabled }
-    pub fn day_time_hour(&self) -> u32 { self.day_time_hour }
-    pub fn night_time_hour(&self) -> u32 { self.night_time_hour }
-    pub fn day_theme(&self) -> &str { &self.day_theme }
-    pub fn night_theme(&self) -> &str { &self.night_theme }
+    pub fn blur_sigma(&self) -> f32 {
+        self.blur_sigma
+    }
+    pub fn seam_carve_target(&self) -> u32 {
+        self.seam_carve_target
+    }
+    pub fn dither_enabled(&self) -> bool {
+        self.dither_enabled
+    }
+    pub fn active_tab(&self) -> crate::app::state::AppTab {
+        self.active_tab
+    }
+    pub fn extracted_colors(&self) -> Option<&Vec<String>> {
+        self.extracted_colors.as_ref()
+    }
+    pub fn histogram_data(&self) -> Option<&crate::modules::histogram::HistogramData> {
+        self.histogram_data.as_ref()
+    }
+    pub fn daemon_enabled(&self) -> bool {
+        self.daemon_enabled
+    }
+    pub fn day_time_hour(&self) -> u32 {
+        self.day_time_hour
+    }
+    pub fn night_time_hour(&self) -> u32 {
+        self.night_time_hour
+    }
+    pub fn day_theme(&self) -> &str {
+        &self.day_theme
+    }
+    pub fn night_theme(&self) -> &str {
+        &self.night_theme
+    }
 
     pub fn theme(&self) -> Theme {
         if self.is_dark_mode {
@@ -302,7 +324,10 @@ impl WallmodApp {
             return Task::none();
         }
         let theme_name = self.current_theme.display_name();
-        self.state = AppState::Loading(0.25, format!("[ # ] Extracting palette for {}...", theme_name));
+        self.state = AppState::Loading(
+            0.25,
+            format!("[ # ] Extracting palette for {}...", theme_name),
+        );
 
         Task::perform(
             async {
@@ -322,7 +347,13 @@ impl WallmodApp {
         let luma = self.preserve_luma;
         let level = self.hald_level;
 
-        self.state = AppState::Loading(0.65, format!("[ * ] Applying 3D HaldCLUT mapping for {}...", theme_clone.display_name()));
+        self.state = AppState::Loading(
+            0.65,
+            format!(
+                "[ * ] Applying 3D HaldCLUT mapping for {}...",
+                theme_clone.display_name()
+            ),
+        );
 
         Task::perform(
             async move {
@@ -332,17 +363,31 @@ impl WallmodApp {
 
                     match theme_clone {
                         ThemeSource::Custom(path) => {
-                            if let Some(ext) = path.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()) {
+                            if let Some(ext) = path
+                                .extension()
+                                .and_then(|e| e.to_str())
+                                .map(|e| e.to_lowercase())
+                            {
                                 if ext == "png" {
                                     if let Ok(lut_img) = image::open(&path) {
                                         let (lw, lh) = (lut_img.width(), lut_img.height());
-                                        if lw == lh && [8, 12, 14, 16].iter().any(|&l| l * l * l == lw) {
+                                        if lw == lh
+                                            && [8, 12, 14, 16].iter().any(|&l| l * l * l == lw)
+                                        {
                                             let rgb_lut = lut_img.to_rgb8();
                                             correct_image(&mut rgba, &rgb_lut);
                                             let (w, h) = rgba.dimensions();
-                                            let processed_dyn = image::DynamicImage::ImageRgba8(rgba.clone());
-                                            let contrast = helpers::compute_wcag_contrast(&processed_dyn);
-                                            return Ok((rgba.into_raw(), w, h, processed_dyn, contrast));
+                                            let processed_dyn =
+                                                image::DynamicImage::ImageRgba8(rgba.clone());
+                                            let contrast =
+                                                helpers::compute_wcag_contrast(&processed_dyn);
+                                            return Ok((
+                                                rgba.into_raw(),
+                                                w,
+                                                h,
+                                                processed_dyn,
+                                                contrast,
+                                            ));
                                         }
                                     }
                                 }
@@ -350,44 +395,48 @@ impl WallmodApp {
                             if !shades.is_empty() {
                                 match algo {
                                     RemapAlgorithm::Gaussian => {
-                                        let remapper = GaussianRemapper::new(&shades, 96.0, 0, 1.0, luma);
+                                        let remapper =
+                                            GaussianRemapper::new(&shades, 96.0, 0, 1.0, luma);
                                         let hald_clut = remapper.par_generate_lut(level);
                                         correct_image(&mut rgba, &hald_clut);
                                     }
                                     RemapAlgorithm::Shepard => {
-                                        let remapper = ShepardRemapper::new(&shades, 16.0, 0, 1.0, luma);
+                                        let remapper =
+                                            ShepardRemapper::new(&shades, 16.0, 0, 1.0, luma);
                                         let hald_clut = remapper.par_generate_lut(level);
                                         correct_image(&mut rgba, &hald_clut);
                                     }
                                     RemapAlgorithm::NearestNeighbor => {
-                                        let remapper = NearestNeighborRemapper::new(&shades, 1.0, luma);
+                                        let remapper =
+                                            NearestNeighborRemapper::new(&shades, 1.0, luma);
                                         let hald_clut = remapper.par_generate_lut(level);
                                         correct_image(&mut rgba, &hald_clut);
                                     }
                                 }
                             } else {
-                                return Err(format!("Could not extract colors from LUT file {:?}", path));
+                                return Err(format!(
+                                    "Could not extract colors from LUT file {:?}",
+                                    path
+                                ));
                             }
                         }
-                        _ => {
-                            match algo {
-                                RemapAlgorithm::Gaussian => {
-                                    let remapper = GaussianRemapper::new(&shades, 96.0, 0, 1.0, luma);
-                                    let hald_clut = remapper.par_generate_lut(level);
-                                    correct_image(&mut rgba, &hald_clut);
-                                }
-                                RemapAlgorithm::Shepard => {
-                                    let remapper = ShepardRemapper::new(&shades, 16.0, 0, 1.0, luma);
-                                    let hald_clut = remapper.par_generate_lut(level);
-                                    correct_image(&mut rgba, &hald_clut);
-                                }
-                                RemapAlgorithm::NearestNeighbor => {
-                                    let remapper = NearestNeighborRemapper::new(&shades, 1.0, luma);
-                                    let hald_clut = remapper.par_generate_lut(level);
-                                    correct_image(&mut rgba, &hald_clut);
-                                }
+                        _ => match algo {
+                            RemapAlgorithm::Gaussian => {
+                                let remapper = GaussianRemapper::new(&shades, 96.0, 0, 1.0, luma);
+                                let hald_clut = remapper.par_generate_lut(level);
+                                correct_image(&mut rgba, &hald_clut);
                             }
-                        }
+                            RemapAlgorithm::Shepard => {
+                                let remapper = ShepardRemapper::new(&shades, 16.0, 0, 1.0, luma);
+                                let hald_clut = remapper.par_generate_lut(level);
+                                correct_image(&mut rgba, &hald_clut);
+                            }
+                            RemapAlgorithm::NearestNeighbor => {
+                                let remapper = NearestNeighborRemapper::new(&shades, 1.0, luma);
+                                let hald_clut = remapper.par_generate_lut(level);
+                                correct_image(&mut rgba, &hald_clut);
+                            }
+                        },
                     }
 
                     let (w, h) = rgba.dimensions();
@@ -409,7 +458,13 @@ impl WallmodApp {
                 Task::perform(
                     async move {
                         let handle = rfd::AsyncFileDialog::new()
-                            .add_filter("Image Files", &["png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga", "gif", "ico", "hdr", "exr", "qoi", "avif"])
+                            .add_filter(
+                                "Image Files",
+                                &[
+                                    "png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga", "gif",
+                                    "ico", "hdr", "exr", "qoi", "avif",
+                                ],
+                            )
                             .pick_file()
                             .await;
 
@@ -421,7 +476,8 @@ impl WallmodApp {
                                         .map_err(|e| format!("Failed to decode image: {}", e))?;
                                     let rgba = dyn_img.to_rgba8();
                                     let (w, h) = rgba.dimensions();
-                                    let img_handle = iced_image::Handle::from_rgba(w, h, rgba.into_raw());
+                                    let img_handle =
+                                        iced_image::Handle::from_rgba(w, h, rgba.into_raw());
                                     Ok((path, dyn_img, img_handle))
                                 })
                                 .await
@@ -436,7 +492,11 @@ impl WallmodApp {
             Message::ImageSelected(result) => {
                 match result {
                     Ok((path, dyn_img, handle)) => {
-                        self.image_filename = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+                        self.image_filename = path
+                            .file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .to_string();
                         self.image_width = dyn_img.width();
                         self.image_height = dyn_img.height();
                         self.base_image_path = Some(path);
@@ -445,7 +505,7 @@ impl WallmodApp {
                         self.preview_handle = Some(handle.clone());
                         self.processed_dyn = Some(dyn_img);
                         self.seam_carve_target = self.image_width;
-                        
+
                         // Reset image grading state
                         self.blur_sigma = 0.0;
                         self.algorithm = RemapAlgorithm::Gaussian;
@@ -473,21 +533,19 @@ impl WallmodApp {
                 }
                 Task::none()
             }
-            Message::SelectCustomTheme => {
-                Task::perform(
-                    async move {
-                        let handle = rfd::AsyncFileDialog::new()
-                            .add_filter("LUT Files", &["png", "cube"])
-                            .pick_file()
-                            .await;
-                        match handle {
-                            Some(file) => Ok(file.path().to_path_buf()),
-                            None => Err("LUT selection canceled.".to_string()),
-                        }
-                    },
-                    Message::CustomThemeSelected,
-                )
-            }
+            Message::SelectCustomTheme => Task::perform(
+                async move {
+                    let handle = rfd::AsyncFileDialog::new()
+                        .add_filter("LUT Files", &["png", "cube"])
+                        .pick_file()
+                        .await;
+                    match handle {
+                        Some(file) => Ok(file.path().to_path_buf()),
+                        None => Err("LUT selection canceled.".to_string()),
+                    }
+                },
+                Message::CustomThemeSelected,
+            ),
             Message::CustomThemeSelected(result) => {
                 match result {
                     Ok(path) => {
@@ -563,11 +621,15 @@ impl WallmodApp {
                 let sync_a = self.sync_alacritty;
                 let sync_k = self.sync_kitty;
 
-                self.state = AppState::Loading(0.8, "Running Memoized Pipeline & Config Exporter...".to_string());
+                self.state = AppState::Loading(
+                    0.8,
+                    "Running Memoized Pipeline & Config Exporter...".to_string(),
+                );
                 Task::perform(
                     async move {
                         crate::backend::PipelineController::execute_pipeline(
-                            path_clone, theme_name, shades, algo, level, luma, trans, disp, backend, sync_a, sync_k
+                            path_clone, theme_name, shades, algo, level, luma, trans, disp,
+                            backend, sync_a, sync_k,
                         )
                         .await
                         .map_err(|e| e.to_string())
@@ -613,7 +675,8 @@ impl WallmodApp {
                     }
                 }
                 if colors.len() >= 2 {
-                    self.current_theme = ThemeSource::CustomPalette("Custom Riced".to_string(), colors);
+                    self.current_theme =
+                        ThemeSource::CustomPalette("Custom Riced".to_string(), colors);
                     self.selected_preset = None;
                     if self.base_image_dyn.is_some() {
                         return self.trigger_processing();
@@ -624,7 +687,10 @@ impl WallmodApp {
                 Task::none()
             }
             Message::SelectBatchFolder => {
-                self.state = AppState::Loading(0.1, "Selecting directory for batch processing...".to_string());
+                self.state = AppState::Loading(
+                    0.1,
+                    "Selecting directory for batch processing...".to_string(),
+                );
                 Task::perform(
                     async move {
                         let handle = rfd::AsyncFileDialog::new().pick_folder().await;
@@ -636,79 +702,100 @@ impl WallmodApp {
                     Message::BatchFolderSelected,
                 )
             }
-            Message::BatchFolderSelected(result) => {
-                match result {
-                    Ok(folder) => {
-                        let theme_clone = self.current_theme.clone();
-                        let algo = self.algorithm;
-                        let luma = self.preserve_luma;
-                        let level = self.hald_level;
+            Message::BatchFolderSelected(result) => match result {
+                Ok(folder) => {
+                    let theme_clone = self.current_theme.clone();
+                    let algo = self.algorithm;
+                    let luma = self.preserve_luma;
+                    let level = self.hald_level;
 
-                        self.state = AppState::Loading(0.5, format!("Batch processing images in {:?}...", folder.file_name().unwrap_or_default()));
-                        Task::perform(
-                            async move {
-                                tokio::task::spawn_blocking(move || {
-                                    let output_dir = folder.join("wallmod_output");
-                                    std::fs::create_dir_all(&output_dir)
-                                        .map_err(|e| format!("Failed to create output directory: {}", e))?;
+                    self.state = AppState::Loading(
+                        0.5,
+                        format!(
+                            "Batch processing images in {:?}...",
+                            folder.file_name().unwrap_or_default()
+                        ),
+                    );
+                    Task::perform(
+                        async move {
+                            tokio::task::spawn_blocking(move || {
+                                let output_dir = folder.join("wallmod_output");
+                                std::fs::create_dir_all(&output_dir).map_err(|e| {
+                                    format!("Failed to create output directory: {}", e)
+                                })?;
 
-                                    let entries = std::fs::read_dir(&folder)
-                                        .map_err(|e| format!("Failed to read directory: {}", e))?;
+                                let entries = std::fs::read_dir(&folder)
+                                    .map_err(|e| format!("Failed to read directory: {}", e))?;
 
-                                    let mut count = 0;
-                                    let shades = theme_clone.get_shades();
+                                let mut count = 0;
+                                let shades = theme_clone.get_shades();
 
-                                    for entry in entries.flatten() {
-                                        let path = entry.path();
-                                        if path.is_file() {
-                                            if let Some(ext) = path.extension().and_then(|s| s.to_str()).map(|s| s.to_lowercase()) {
-                                                if ["png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga", "gif", "ico", "hdr", "exr", "qoi", "avif"].contains(&ext.as_str()) {
-                                                    if let Ok(dyn_img) = image::open(&path) {
-                                                        let mut rgba = dyn_img.to_rgba8();
-                                                        match algo {
-                                                            RemapAlgorithm::Gaussian => {
-                                                                let r = GaussianRemapper::new(&shades, 96.0, 0, 1.0, luma);
-                                                                let lut = r.par_generate_lut(level);
-                                                                correct_image(&mut rgba, &lut);
-                                                            }
-                                                            RemapAlgorithm::Shepard => {
-                                                                let r = ShepardRemapper::new(&shades, 16.0, 0, 1.0, luma);
-                                                                let lut = r.par_generate_lut(level);
-                                                                correct_image(&mut rgba, &lut);
-                                                            }
-                                                            RemapAlgorithm::NearestNeighbor => {
-                                                                let r = NearestNeighborRemapper::new(&shades, 1.0, luma);
-                                                                let lut = r.par_generate_lut(level);
-                                                                correct_image(&mut rgba, &lut);
-                                                            }
+                                for entry in entries.flatten() {
+                                    let path = entry.path();
+                                    if path.is_file() {
+                                        if let Some(ext) = path
+                                            .extension()
+                                            .and_then(|s| s.to_str())
+                                            .map(|s| s.to_lowercase())
+                                        {
+                                            if [
+                                                "png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga",
+                                                "gif", "ico", "hdr", "exr", "qoi", "avif",
+                                            ]
+                                            .contains(&ext.as_str())
+                                            {
+                                                if let Ok(dyn_img) = image::open(&path) {
+                                                    let mut rgba = dyn_img.to_rgba8();
+                                                    match algo {
+                                                        RemapAlgorithm::Gaussian => {
+                                                            let r = GaussianRemapper::new(
+                                                                &shades, 96.0, 0, 1.0, luma,
+                                                            );
+                                                            let lut = r.par_generate_lut(level);
+                                                            correct_image(&mut rgba, &lut);
                                                         }
-                                                        let out_path = output_dir.join(path.file_name().unwrap());
-                                                        if rgba.save(&out_path).is_ok() {
-                                                            count += 1;
+                                                        RemapAlgorithm::Shepard => {
+                                                            let r = ShepardRemapper::new(
+                                                                &shades, 16.0, 0, 1.0, luma,
+                                                            );
+                                                            let lut = r.par_generate_lut(level);
+                                                            correct_image(&mut rgba, &lut);
                                                         }
+                                                        RemapAlgorithm::NearestNeighbor => {
+                                                            let r = NearestNeighborRemapper::new(
+                                                                &shades, 1.0, luma,
+                                                            );
+                                                            let lut = r.par_generate_lut(level);
+                                                            correct_image(&mut rgba, &lut);
+                                                        }
+                                                    }
+                                                    let out_path =
+                                                        output_dir.join(path.file_name().unwrap());
+                                                    if rgba.save(&out_path).is_ok() {
+                                                        count += 1;
                                                     }
                                                 }
                                             }
                                         }
                                     }
-                                    Ok(count)
-                                })
-                                .await
-                                .map_err(|e| format!("Worker thread error: {}", e))?
-                            },
-                            Message::BatchProcessed,
-                        )
-                    }
-                    Err(err) => {
-                        if err != "Batch folder selection canceled." {
-                            self.state = AppState::Error(err);
-                        } else {
-                            self.state = AppState::Idle;
-                        }
-                        Task::none()
-                    }
+                                }
+                                Ok(count)
+                            })
+                            .await
+                            .map_err(|e| format!("Worker thread error: {}", e))?
+                        },
+                        Message::BatchProcessed,
+                    )
                 }
-            }
+                Err(err) => {
+                    if err != "Batch folder selection canceled." {
+                        self.state = AppState::Error(err);
+                    } else {
+                        self.state = AppState::Idle;
+                    }
+                    Task::none()
+                }
+            },
             Message::BatchProcessed(result) => {
                 match result {
                     Ok(count) => {
@@ -746,10 +833,16 @@ impl WallmodApp {
                     let colors = helpers::extract_dominant_colors(dyn_img);
                     let mut hex_strs = Vec::new();
                     for c in &colors {
-                        hex_strs.push(format!("#{x:02x}{y:02x}{z:02x}", x=c[0], y=c[1], z=c[2]));
+                        hex_strs.push(format!(
+                            "#{x:02x}{y:02x}{z:02x}",
+                            x = c[0],
+                            y = c[1],
+                            z = c[2]
+                        ));
                     }
                     self.custom_palette_input = hex_strs.join(", ");
-                    self.current_theme = ThemeSource::CustomPalette("Extracted from Image".to_string(), colors);
+                    self.current_theme =
+                        ThemeSource::CustomPalette("Extracted from Image".to_string(), colors);
                     self.selected_preset = None;
                     return self.trigger_processing();
                 }
@@ -757,7 +850,10 @@ impl WallmodApp {
             }
             Message::WorkspaceViewChanged(view) => {
                 self.workspace_view = view;
-                if view == WorkspaceView::Gallery && self.albums.is_empty() && !self.scanning_gallery {
+                if view == WorkspaceView::Gallery
+                    && self.albums.is_empty()
+                    && !self.scanning_gallery
+                {
                     return self.update(Message::ScanSystemGallery);
                 }
                 Task::none()
@@ -774,7 +870,12 @@ impl WallmodApp {
                             let mut search_paths = Vec::new();
                             if let Ok(home) = std::env::var("HOME") {
                                 let home_path = PathBuf::from(&home);
-                                for sub in ["Pictures", "Downloads", "Wallpapers", ".local/share/backgrounds"] {
+                                for sub in [
+                                    "Pictures",
+                                    "Downloads",
+                                    "Wallpapers",
+                                    ".local/share/backgrounds",
+                                ] {
                                     let p = home_path.join(sub);
                                     if p.exists() {
                                         search_paths.push(p);
@@ -786,17 +887,26 @@ impl WallmodApp {
                                 search_paths.push(usr_bg);
                             }
 
-                            let exts = ["png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga", "gif", "avif"];
+                            let exts = [
+                                "png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga", "gif", "avif",
+                            ];
                             let mut dirs_to_scan = Vec::new();
 
-                            fn collect_dirs(dir: &std::path::Path, dirs: &mut Vec<PathBuf>, depth: u32) {
-                                if depth > 3 { return; }
+                            fn collect_dirs(
+                                dir: &std::path::Path,
+                                dirs: &mut Vec<PathBuf>,
+                                depth: u32,
+                            ) {
+                                if depth > 3 {
+                                    return;
+                                }
                                 dirs.push(dir.to_path_buf());
                                 if let Ok(entries) = std::fs::read_dir(dir) {
                                     for entry in entries.flatten() {
                                         if let Ok(meta) = entry.metadata() {
                                             if meta.is_dir() {
-                                                let name = entry.file_name().to_string_lossy().to_string();
+                                                let name =
+                                                    entry.file_name().to_string_lossy().to_string();
                                                 if !name.starts_with('.') {
                                                     collect_dirs(&entry.path(), dirs, depth + 1);
                                                 }
@@ -815,12 +925,18 @@ impl WallmodApp {
                             let albums: Vec<Album> = dirs_to_scan
                                 .into_par_iter()
                                 .filter_map(|dir| {
-                                    let Ok(entries) = std::fs::read_dir(&dir) else { return None; };
+                                    let Ok(entries) = std::fs::read_dir(&dir) else {
+                                        return None;
+                                    };
                                     let mut img_files = Vec::new();
                                     for entry in entries.flatten() {
                                         let path = entry.path();
                                         if path.is_file() {
-                                            if let Some(ext) = path.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()) {
+                                            if let Some(ext) = path
+                                                .extension()
+                                                .and_then(|e| e.to_str())
+                                                .map(|e| e.to_lowercase())
+                                            {
                                                 if exts.contains(&ext.as_str()) {
                                                     img_files.push(path);
                                                 }
@@ -831,9 +947,17 @@ impl WallmodApp {
                                         None
                                     } else {
                                         img_files.sort();
-                                        let folder_name = dir.file_name().unwrap_or_default().to_string_lossy().to_string();
+                                        let folder_name = dir
+                                            .file_name()
+                                            .unwrap_or_default()
+                                            .to_string_lossy()
+                                            .to_string();
                                         Some(Album {
-                                            folder_name: if folder_name.is_empty() { dir.to_string_lossy().to_string() } else { folder_name },
+                                            folder_name: if folder_name.is_empty() {
+                                                dir.to_string_lossy().to_string()
+                                            } else {
+                                                folder_name
+                                            },
                                             folder_path: dir,
                                             cover_image: img_files.first().cloned(),
                                             image_count: img_files.len(),
@@ -847,7 +971,7 @@ impl WallmodApp {
                         .await
                         .map_err(|e| format!("Scan failed: {}", e))?
                     },
-                    Message::GalleryScanned
+                    Message::GalleryScanned,
                 )
             }
             Message::GalleryScanned(res) => {
@@ -860,18 +984,28 @@ impl WallmodApp {
             Message::SelectAlbum(opt_path) => {
                 self.selected_album = opt_path.clone();
                 if let Some(path) = opt_path {
-                    self.state = AppState::Loading(0.3, format!("[ # ] Generating bento thumbnails for album..."));
+                    self.state = AppState::Loading(
+                        0.3,
+                        format!("[ # ] Generating bento thumbnails for album..."),
+                    );
                     Task::perform(
                         async move {
                             tokio::task::spawn_blocking(move || {
                                 use rayon::prelude::*;
-                                let exts = ["png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga", "gif", "avif"];
+                                let exts = [
+                                    "png", "jpg", "jpeg", "webp", "bmp", "tiff", "tga", "gif",
+                                    "avif",
+                                ];
                                 let mut imgs = Vec::new();
                                 if let Ok(entries) = std::fs::read_dir(&path) {
                                     for entry in entries.flatten() {
                                         let p = entry.path();
                                         if p.is_file() {
-                                            if let Some(ext) = p.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()) {
+                                            if let Some(ext) = p
+                                                .extension()
+                                                .and_then(|e| e.to_str())
+                                                .map(|e| e.to_lowercase())
+                                            {
                                                 if exts.contains(&ext.as_str()) {
                                                     imgs.push(p);
                                                 }
@@ -880,25 +1014,33 @@ impl WallmodApp {
                                     }
                                 }
                                 imgs.sort();
-                                
-                                let thumbs: Vec<(PathBuf, iced::widget::image::Handle)> = imgs.into_par_iter().take(48).filter_map(|p| {
-                                    if let Ok(dyn_img) = image::open(&p) {
-                                        let thumb = dyn_img.thumbnail(300, 300);
-                                        let rgba = thumb.to_rgba8();
-                                        let (w, h) = rgba.dimensions();
-                                        let handle = iced::widget::image::Handle::from_rgba(w, h, rgba.into_raw());
-                                        Some((p, handle))
-                                    } else {
-                                        None
-                                    }
-                                }).collect();
-                                
+
+                                let thumbs: Vec<(PathBuf, iced::widget::image::Handle)> = imgs
+                                    .into_par_iter()
+                                    .take(48)
+                                    .filter_map(|p| {
+                                        if let Ok(dyn_img) = image::open(&p) {
+                                            let thumb = dyn_img.thumbnail(300, 300);
+                                            let rgba = thumb.to_rgba8();
+                                            let (w, h) = rgba.dimensions();
+                                            let handle = iced::widget::image::Handle::from_rgba(
+                                                w,
+                                                h,
+                                                rgba.into_raw(),
+                                            );
+                                            Some((p, handle))
+                                        } else {
+                                            None
+                                        }
+                                    })
+                                    .collect();
+
                                 Ok((path, thumbs))
                             })
                             .await
                             .map_err(|e| format!("Failed to read album: {}", e))?
                         },
-                        Message::AlbumImagesScanned
+                        Message::AlbumImagesScanned,
                     )
                 } else {
                     self.album_images.clear();
@@ -908,7 +1050,10 @@ impl WallmodApp {
             Message::ExtractDominantColors => {
                 if let Some(dyn_img) = &self.base_image_dyn {
                     let img_clone = dyn_img.clone();
-                    self.state = AppState::Loading(0.5, format!("[ * ] Extracting dominant Oklab colors..."));
+                    self.state = AppState::Loading(
+                        0.5,
+                        format!("[ * ] Extracting dominant Oklab colors..."),
+                    );
                     Task::perform(
                         async move {
                             tokio::task::spawn_blocking(move || {
@@ -949,11 +1094,18 @@ impl WallmodApp {
                 Task::none()
             }
             Message::SelectGalleryImage(path) => {
-                self.state = AppState::Loading(0.1, format!("[ # ] Loading gallery image {}...", path.file_name().unwrap_or_default().to_string_lossy()));
+                self.state = AppState::Loading(
+                    0.1,
+                    format!(
+                        "[ # ] Loading gallery image {}...",
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    ),
+                );
                 Task::perform(
                     async move {
                         tokio::task::spawn_blocking(move || {
-                            let dyn_img = image::open(&path).map_err(|e| format!("Failed to parse image: {}", e))?;
+                            let dyn_img = image::open(&path)
+                                .map_err(|e| format!("Failed to parse image: {}", e))?;
                             let rgba = dyn_img.to_rgba8();
                             let (w, h) = rgba.dimensions();
                             let handle = iced_image::Handle::from_rgba(w, h, rgba.into_raw());
@@ -962,7 +1114,7 @@ impl WallmodApp {
                         .await
                         .map_err(|e| format!("Worker error: {}", e))?
                     },
-                    Message::ImageSelected
+                    Message::ImageSelected,
                 )
             }
             Message::SplitOffsetChanged(_) => Task::none(),
@@ -971,29 +1123,34 @@ impl WallmodApp {
                 Task::none()
             }
             Message::ApplySeamCarving => {
-                let Some(dyn_img) = self.processed_dyn.as_ref().or(self.base_image_dyn.as_ref()) else {
+                let Some(dyn_img) = self.processed_dyn.as_ref().or(self.base_image_dyn.as_ref())
+                else {
                     return Task::none();
                 };
                 let img_clone = dyn_img.clone();
                 let target_w = self.seam_carve_target;
-                
-                self.state = AppState::Loading(0.0, format!("[ # ] Initializing Seam Carving Algorithm..."));
-                
-                // Since iced 0.14 doesn't support streaming progress easily in Task::perform, 
+
+                self.state =
+                    AppState::Loading(0.0, format!("[ # ] Initializing Seam Carving Algorithm..."));
+
+                // Since iced 0.14 doesn't support streaming progress easily in Task::perform,
                 // we'll run it and emit just the completion event for now. Progress would need a stream.
                 Task::perform(
                     async move {
                         tokio::task::spawn_blocking(move || {
-                            crate::backend::seam_carve::carve_width(&img_clone, target_w, |_,_| {})
+                            crate::backend::seam_carve::carve_width(&img_clone, target_w, |_, _| {})
                         })
                         .await
                         .map_err(|e| format!("Seam carving panicked: {}", e))
                     },
-                    Message::SeamCarvingCompleted
+                    Message::SeamCarvingCompleted,
                 )
             }
             Message::SeamCarvingProgress(current, total) => {
-                self.state = AppState::Loading(current as f32 / total as f32, format!("[ # ] Carving seam {}/{}", current, total));
+                self.state = AppState::Loading(
+                    current as f32 / total as f32,
+                    format!("[ # ] Carving seam {}/{}", current, total),
+                );
                 Task::none()
             }
             Message::SeamCarvingCompleted(res) => {
@@ -1002,7 +1159,7 @@ impl WallmodApp {
                         let rgba = dyn_img.to_rgba8();
                         let (w, h) = rgba.dimensions();
                         let handle = iced_image::Handle::from_rgba(w, h, rgba.into_raw());
-                        
+
                         self.image_width = w;
                         self.image_height = h;
                         self.processed_dyn = Some(dyn_img);
@@ -1020,21 +1177,26 @@ impl WallmodApp {
                 Task::none()
             }
             Message::ApplyDither => {
-                let Some(dyn_img) = self.processed_dyn.as_ref().or(self.base_image_dyn.as_ref()) else {
+                let Some(dyn_img) = self.processed_dyn.as_ref().or(self.base_image_dyn.as_ref())
+                else {
                     return Task::none();
                 };
                 let img_clone = dyn_img.clone();
                 let palette_colors = self.current_theme().get_shades();
-                self.state = AppState::Loading(0.5, format!("[ * ] Applying Floyd-Steinberg Dithering..."));
+                self.state =
+                    AppState::Loading(0.5, format!("[ * ] Applying Floyd-Steinberg Dithering..."));
                 Task::perform(
                     async move {
                         tokio::task::spawn_blocking(move || {
-                            crate::backend::dither::apply_floyd_steinberg(&img_clone, &palette_colors)
+                            crate::backend::dither::apply_floyd_steinberg(
+                                &img_clone,
+                                &palette_colors,
+                            )
                         })
                         .await
                         .map_err(|e| format!("Dither panicked: {}", e))
                     },
-                    Message::DitherCompleted
+                    Message::DitherCompleted,
                 )
             }
             Message::DitherCompleted(res) => {
@@ -1082,12 +1244,16 @@ impl WallmodApp {
                 Task::none()
             }
             Message::ApplyBlur => {
-                let Some(dyn_img) = self.processed_dyn.as_ref().or(self.base_image_dyn.as_ref()) else {
+                let Some(dyn_img) = self.processed_dyn.as_ref().or(self.base_image_dyn.as_ref())
+                else {
                     return Task::none();
                 };
                 let img_clone = dyn_img.clone();
                 let sigma = self.blur_sigma;
-                self.state = AppState::Loading(0.5, format!("[ * ] Applying Gaussian blur (sigma {:.1})...", sigma));
+                self.state = AppState::Loading(
+                    0.5,
+                    format!("[ * ] Applying Gaussian blur (sigma {:.1})...", sigma),
+                );
                 Task::perform(
                     crate::wallpaper::process_blur(img_clone, sigma),
                     Message::BlurCompleted,
@@ -1117,17 +1283,25 @@ impl WallmodApp {
                 } else {
                     "riced_wallpaper.png".to_string()
                 };
-                self.state = AppState::Loading(0.3, "Selecting destination folder/file...".to_string());
+                self.state =
+                    AppState::Loading(0.3, "Selecting destination folder/file...".to_string());
                 Task::perform(
                     async move {
-                        let handle = rfd::AsyncFileDialog::new().set_file_name(&default_name).save_file().await;
+                        let handle = rfd::AsyncFileDialog::new()
+                            .set_file_name(&default_name)
+                            .save_file()
+                            .await;
                         match handle {
                             Some(file) => {
                                 let path = file.path().to_path_buf();
                                 tokio::task::spawn_blocking(move || {
-                                    img_clone.save(&path).map_err(|e| format!("Failed to save image: {}", e))?;
+                                    img_clone
+                                        .save(&path)
+                                        .map_err(|e| format!("Failed to save image: {}", e))?;
                                     Ok(path)
-                                }).await.map_err(|e| format!("Worker error: {}", e))?
+                                })
+                                .await
+                                .map_err(|e| format!("Worker error: {}", e))?
                             }
                             None => Err("Save operation canceled.".to_string()),
                         }
@@ -1138,7 +1312,10 @@ impl WallmodApp {
             Message::ImageSaved(result) => {
                 match result {
                     Ok(path) => {
-                        self.state = AppState::Notice(format!("Successfully saved riced wallpaper to {:?}", path));
+                        self.state = AppState::Notice(format!(
+                            "Successfully saved riced wallpaper to {:?}",
+                            path
+                        ));
                     }
                     Err(err) => {
                         if err != "Save operation canceled." {
@@ -1187,7 +1364,10 @@ impl WallmodApp {
             Message::TerminalSchemeExported(result) => {
                 match result {
                     Ok(dir) => {
-                        self.state = AppState::Notice(format!("Successfully exported Alacritty and Kitty color schemes to {:?}", dir));
+                        self.state = AppState::Notice(format!(
+                            "Successfully exported Alacritty and Kitty color schemes to {:?}",
+                            dir
+                        ));
                     }
                     Err(err) => {
                         if err != "Export canceled." {
@@ -1235,17 +1415,24 @@ impl WallmodApp {
                 use chrono::Timelike;
                 let now = chrono::Local::now();
                 let hour = now.time().hour();
-                
+
                 let is_day = hour >= self.day_time_hour && hour < self.night_time_hour;
-                let expected_theme = if is_day { &self.day_theme } else { &self.night_theme };
-                
-                if self.current_theme.display_name() != *expected_theme && self.base_image_path.is_some() {
-                    self.current_theme = crate::app::state::ThemeSource::Preset(expected_theme.to_string());
-                    
+                let expected_theme = if is_day {
+                    &self.day_theme
+                } else {
+                    &self.night_theme
+                };
+
+                if self.current_theme.display_name() != *expected_theme
+                    && self.base_image_path.is_some()
+                {
+                    self.current_theme =
+                        crate::app::state::ThemeSource::Preset(expected_theme.to_string());
+
                     // Directly fire SetWallpaper which handles processing and applying via the universal backend
                     return Task::perform(async { () }, |_| Message::SetWallpaper);
                 }
-                
+
                 Task::none()
             }
             Message::PipelineFinished(result) => {
@@ -1262,9 +1449,20 @@ impl WallmodApp {
                         } else {
                             self.state = AppState::Idle;
                         }
-                        let hit_str = if hit { "[ + ] Instant Cache Hit" } else { "[ * ] Freshly Computed" };
-                        let sync_str = if synced.is_empty() { "No terminal export synced".to_string() } else { format!("Synced: {}", synced.join(", ")) };
-                        self.state = AppState::Notice(format!("Wallpaper Applied ({})! {}", hit_str, sync_str));
+                        let hit_str = if hit {
+                            "[ + ] Instant Cache Hit"
+                        } else {
+                            "[ * ] Freshly Computed"
+                        };
+                        let sync_str = if synced.is_empty() {
+                            "No terminal export synced".to_string()
+                        } else {
+                            format!("Synced: {}", synced.join(", "))
+                        };
+                        self.state = AppState::Notice(format!(
+                            "Wallpaper Applied ({})! {}",
+                            hit_str, sync_str
+                        ));
                     }
                     Err(e) => {
                         self.state = AppState::Error(e);
@@ -1284,8 +1482,12 @@ impl WallmodApp {
                 Task::none()
             }
             Message::WindowClose => iced::window::oldest().and_then(iced::window::close),
-            Message::WindowMinimize => iced::window::oldest().and_then(|id| iced::window::minimize(id, true)),
-            Message::WindowMaximize => iced::window::oldest().and_then(iced::window::toggle_maximize),
+            Message::WindowMinimize => {
+                iced::window::oldest().and_then(|id| iced::window::minimize(id, true))
+            }
+            Message::WindowMaximize => {
+                iced::window::oldest().and_then(iced::window::toggle_maximize)
+            }
         }
     }
 
