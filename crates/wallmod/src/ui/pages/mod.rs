@@ -1,0 +1,10 @@
+pub mod code_render;
+pub mod extract_color;
+pub mod favorites;
+pub mod gallery;
+pub mod home;
+pub mod node_pipeline;
+pub mod palette_editor;
+pub mod split_diff;
+pub mod telemetry;
+pub mod terminal;

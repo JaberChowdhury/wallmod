@@ -4,7 +4,10 @@
 pub mod gowall_tab;
 pub mod header;
 pub mod histogram;
+pub mod pages;
 pub mod sidebar;
+pub mod sidebars;
+pub mod stats;
 pub mod swatches;
 pub mod workspace;
 
