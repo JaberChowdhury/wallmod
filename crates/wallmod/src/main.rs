@@ -65,6 +65,12 @@ fn main() {
             let theme = gpui_component::Theme::global_mut(cx);
             theme.font_family = "Iceberg".into();
             theme.mono_font_family = "Iceberg".into();
+            
+            // Apply Hum Theme Glassmorphism Aesthetics
+            theme.background = gpui::rgba(0x09090b80).into();
+            theme.secondary = gpui::rgba(0x18181b80).into(); // For sidebars/panels
+            theme.border = gpui::rgba(0x27272a80).into();
+            theme.primary = gpui::rgba(0xffffffcc).into();
 
             let icon_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                 .join("assets")
@@ -77,6 +83,7 @@ fn main() {
                 window_bounds: Some(WindowBounds::centered(size(px(1200.), px(800.)), cx)),
                 titlebar: None,
                 window_decorations: Some(WindowDecorations::Client),
+                window_background: WindowBackgroundAppearance::Blurred,
                 icon,
                 ..Default::default()
             };

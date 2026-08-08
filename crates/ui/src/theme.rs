@@ -13,13 +13,13 @@ pub struct WallmodTheme {
 impl Default for WallmodTheme {
     fn default() -> Self {
         Self {
-            background: rgba(0x181825ff),         // Catppuccin Mocha base
-            sidebar_background: rgba(0x1e1e2eff), // Catppuccin Mocha mantle
-            panel_background: rgba(0x313244ff),   // Catppuccin Mocha surface0
-            primary: rgba(0xcba6f7ff),            // Catppuccin Mocha mauve (purple)
-            text_primary: rgba(0xcdd6f4ff),       // Catppuccin Mocha text
-            text_muted: rgba(0xa6adc8ff),         // Catppuccin Mocha subtext0
-            border: rgba(0x45475aff),             // Catppuccin Mocha surface1
+            background: rgba(0x09090bcc),         // Hum very dark with alpha
+            sidebar_background: rgba(0x12121480), // Hum glass sidebar
+            panel_background: rgba(0x18181b80),   // Hum glass panel
+            primary: rgba(0xffffffcc),            // Bright white/silver primary
+            text_primary: rgba(0xf4f4f5ff),       // Clean white text
+            text_muted: rgba(0xa1a1aaff),         // Muted gray text
+            border: rgba(0x27272a80),             // Translucent glass border
         }
     }
 }
