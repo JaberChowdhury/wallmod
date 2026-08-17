@@ -320,6 +320,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                         .into_any_element()
                 },
                 SidebarTab::FavoriteColors => { div().child("Favorite Colors").into_any_element() },
+                SidebarTab::ThemeAlbum => { div().p_4().child(div().text_sm().font_bold().child("Theme Album")).child(div().text_xs().text_color(cx.theme().muted_foreground).child("Use the main workspace to generate and view theme albums.")).into_any_element() },
                 SidebarTab::ColorGrading => {
                     v_flex().gap_3().w_full().flex_1().overflow_y_scrollbar()
                         .child(

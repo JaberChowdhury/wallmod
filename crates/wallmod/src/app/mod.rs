@@ -14,6 +14,9 @@ use lutgen::GenerateLut;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+use crate::ui::WallmodView;
+use gpui::Context;
+
 /// Multi-threaded image correction using rayon
 fn par_correct_image(image: &mut image::RgbaImage, hald_clut: &image::RgbImage) {
     let level = detect_level(hald_clut);
@@ -742,6 +745,44 @@ impl WallmodApp {
         self.apply_theme(new_theme);
         self.selected_preset = None;
         self.run_processing()
+    }
+
+    
+    pub fn generate_theme_album(&mut self, cx: &mut gpui::Context<WallmodView>) {
+        if self.base_image_dyn.is_none() {
+            return;
+        }
+        self.ui.theme_album_generating = true;
+        self.ui.theme_album_images.clear();
+
+        let base_image = self.base_image_dyn.as_ref().unwrap().clone();
+        
+        let task = cx.background_executor().spawn(async move {
+            let mut results = Vec::new();
+            for &preset in crate::app::state::PRESET_NAMES {
+                let mut img = base_image.clone().into_rgba8();
+                let shades = crate::app::helpers::get_preset_shades(preset);
+                if !shades.is_empty() {
+                    let remapper = lutgen::interpolation::GaussianRemapper::new(&shades, 96.0, 0, 1.0, false);
+                    let hald_clut = remapper.par_generate_lut(8);
+                    crate::app::par_correct_image(&mut img, &hald_clut);
+                }
+                
+                let path = std::env::temp_dir().join(format!("wallmod_album_{}.jpg", preset.replace(" ", "_")));
+                let _ = image::DynamicImage::ImageRgba8(img).save(&path);
+                results.push((preset.to_string(), path));
+            }
+            results
+        });
+
+        cx.spawn(async move |this, mut cx| {
+            let results = task.await;
+            let _ = this.update(cx, |view: &mut crate::ui::WallmodView, cx| {
+                view.app.ui.theme_album_images = results;
+                view.app.ui.theme_album_generating = false;
+                cx.notify();
+            });
+        }).detach();
     }
 
     pub fn scan_system_gallery() -> Vec<Album> {

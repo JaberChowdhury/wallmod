@@ -553,6 +553,50 @@ pub fn render_workspace(
                                     .into_any_element()
                             }
                         }
+                        
+                        WorkspaceView::ThemeAlbum => {
+                            let mut view_content = v_flex().size_full().p_4().gap_4().overflow_y_scrollbar();
+                            
+                            if view.app.ui.theme_album_generating {
+                                view_content = view_content.child(
+                                    div().flex().size_full().justify_center().items_center().child(
+                                        div().text_xl().font_bold().child("Generating Theme Album...")
+                                    )
+                                );
+                            } else if view.app.ui.theme_album_images.is_empty() {
+                                view_content = view_content.child(
+                                    div().flex().size_full().justify_center().items_center().child(
+                                        Button::new("btn_generate_theme_album")
+                                            .child("Generate Theme Album")
+                                            .primary()
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.app.generate_theme_album(cx);
+                                                cx.notify();
+                                            }))
+                                    )
+                                );
+                            } else {
+                                let mut grid = h_flex().flex_wrap().gap_4().w_full();
+                                for (i, (name, path)) in view.app.ui.theme_album_images.iter().enumerate() {
+                                    let n = name.clone();
+                                    let p = path.clone();
+                                    grid = grid.child(
+                                        v_flex().id(gpui::ElementId::Name(n.clone().into())).gap_2().w(px(250.0)).cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
+                                            this.app.ui.theme_album_selected = Some((n.clone(), p.clone()));
+                                            this.app.ui.theme_album_modal_open = true;
+                                            cx.notify();
+                                        }))
+                                        .child(
+                                            img(path.clone()).w_full().h(px(150.0)).object_fit(gpui::ObjectFit::Cover).rounded_md()
+                                        )
+                                        .child(div().text_sm().font_bold().child(name.clone()))
+                                    );
+                                }
+                                view_content = view_content.child(grid);
+                            }
+                            view_content.into_any_element()
+                        },
+
                         WorkspaceView::Albums => {
                             v_flex().gap_4().size_full()
                                 .child(
