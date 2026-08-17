@@ -1086,3 +1086,47 @@ impl WallmodApp {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::state::AppTab;
+    use backend::types::BitDepthStyle;
+
+    #[test]
+    fn test_wallmodapp_initialization() {
+        let app = WallmodApp::new();
+        assert_eq!(app.active_tab, AppTab::Themer);
+        assert_eq!(app.global_bit_depth, BitDepthStyle::Bit32);
+        assert_eq!(app.current_theme.display_name(), "Default");
+    }
+
+    #[test]
+    fn test_toggling_tabs() {
+        let mut app = WallmodApp::new();
+        assert_eq!(app.active_tab, AppTab::Themer);
+        
+        app.active_tab = AppTab::Upscaler;
+        assert_eq!(app.active_tab, AppTab::Upscaler);
+    }
+
+    #[test]
+    fn test_updating_color_depth() {
+        let mut app = WallmodApp::new();
+        assert_eq!(app.global_bit_depth, BitDepthStyle::Bit32);
+        
+        app.global_bit_depth = BitDepthStyle::Bit8;
+        assert_eq!(app.global_bit_depth, BitDepthStyle::Bit8);
+    }
+
+    #[test]
+    fn test_apply_theme() {
+        let mut app = WallmodApp::new();
+        let new_theme = ThemeSource::Preset("Tokyo Dark".to_string());
+        app.apply_theme(new_theme.clone());
+        assert_eq!(app.current_theme.display_name(), "Tokyo Dark");
+        
+        assert_eq!(app.theme_chain.len(), 1);
+        assert_eq!(app.theme_chain[0].theme.display_name(), "Tokyo Dark");
+    }
+}
