@@ -140,8 +140,30 @@ func runPostprocessingPipeline(ocrResults []*OCRResult, config Config, service *
 		return ocrResults, nil
 	}
 
-	//TODO: make sure to split the text into chunks if they surpass 4096 (MaxTokens)
-	textCorrectionStage := NewTextCorrectionStage(service.Complete, progress)
+	chunkedComplete := func(ctx context.Context, text string) (string, error) {
+		const maxChunkSize = 4096
+		runes := []rune(text)
+		if len(runes) <= maxChunkSize {
+			return service.Complete(ctx, text)
+		}
+
+		var correctedParts []string
+		for i := 0; i < len(runes); i += maxChunkSize {
+			end := i + maxChunkSize
+			if end > len(runes) {
+				end = len(runes)
+			}
+			chunk := string(runes[i:end])
+			correctedChunk, err := service.Complete(ctx, chunk)
+			if err != nil {
+				return "", err
+			}
+			correctedParts = append(correctedParts, correctedChunk)
+		}
+		return strings.Join(correctedParts, " "), nil
+	}
+
+	textCorrectionStage := NewTextCorrectionStage(chunkedComplete, progress)
 
 	textCorrectionMap := fluxus.NewMap(textCorrectionStage).
 		WithConcurrency(config.Pipeline.Concurrency).
