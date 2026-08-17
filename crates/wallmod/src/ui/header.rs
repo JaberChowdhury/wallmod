@@ -364,7 +364,30 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.app.ui.sidebar_tab = SidebarTab::CodeRender;
                             this.app.ui.option_group_tab = 0;
-                            this.app.ui.workspace_view = crate::app::state::WorkspaceView::CodeRender;
+                            this.app.ui.workspace_view =
+                                crate::app::state::WorkspaceView::CodeRender;
+                            cx.notify();
+                        })),
+                )
+                .child(
+                    Button::new("cat_theme_album")
+                        .child(gpui::svg().path("image.svg").size_4().text_color(
+                            if sidebar_tab == SidebarTab::ThemeAlbum {
+                                cx.theme().secondary
+                            } else {
+                                cx.theme().primary
+                            },
+                        ))
+                        .child("Theme Album")
+                        .small()
+                        .cursor_pointer()
+                        .selected(sidebar_tab == SidebarTab::ThemeAlbum)
+                        .when(sidebar_tab == SidebarTab::ThemeAlbum, |this| this.primary())
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.app.ui.sidebar_tab = SidebarTab::ThemeAlbum;
+                            this.app.ui.option_group_tab = 0;
+                            this.app.ui.workspace_view =
+                                crate::app::state::WorkspaceView::ThemeAlbum;
                             cx.notify();
                         })),
                 )
@@ -408,7 +431,8 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                                     let ve3 = ve.clone();
                                     menu = menu.item(PopupMenuItem::new("AI & Tools").on_click(
                                         window.listener_for(&ve3, |this, _, _, cx| {
-                                            this.app.ui.sidebar_tab = crate::app::SidebarTab::ToolsExt;
+                                            this.app.ui.sidebar_tab =
+                                                crate::app::SidebarTab::ToolsExt;
                                             this.app.ui.option_group_tab = 0;
                                             this.app.ui.workspace_view =
                                                 crate::app::WorkspaceView::Standard;
@@ -419,7 +443,8 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                                     let ve4 = ve.clone();
                                     menu = menu.item(PopupMenuItem::new("Settings").on_click(
                                         window.listener_for(&ve4, |this, _, _, cx| {
-                                            this.app.ui.sidebar_tab = crate::app::SidebarTab::Settings;
+                                            this.app.ui.sidebar_tab =
+                                                crate::app::SidebarTab::Settings;
                                             this.app.ui.option_group_tab = 0;
                                             this.app.ui.workspace_view =
                                                 crate::app::WorkspaceView::Standard;

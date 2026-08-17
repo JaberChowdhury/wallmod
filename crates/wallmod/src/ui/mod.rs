@@ -1,13 +1,13 @@
 //! Centralized GPUI UI Presentation Layer.
 //! Refactored into clean modular components following standard software engineering practices.
 
+pub mod components;
 pub mod gowall_tab;
 pub mod header;
 pub mod histogram;
 pub mod sidebar;
 pub mod swatches;
 pub mod workspace;
-pub mod components;
 
 use crate::app::WallmodApp;
 use gpui::*;
@@ -909,11 +909,13 @@ impl Render for WallmodView {
                             .flex_1()
                             .w_full()
                             .overflow_hidden()
-                            .children(if self.app.ui.sidebar_tab == crate::app::SidebarTab::Gowall {
-                                None
-                            } else {
-                                Some(sidebar::render_sidebar(self, cx))
-                            })
+                            .children(
+                                if self.app.ui.sidebar_tab == crate::app::SidebarTab::Gowall {
+                                    None
+                                } else {
+                                    Some(sidebar::render_sidebar(self, cx))
+                                },
+                            )
                             .child(workspace::render_workspace(self, window, cx)),
                     ),
             )

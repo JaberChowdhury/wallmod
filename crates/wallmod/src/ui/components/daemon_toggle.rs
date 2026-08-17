@@ -2,8 +2,11 @@ use crate::app::PRESET_NAMES;
 use crate::ui::WallmodView;
 use gpui::*;
 use gpui_component::{
-    button::Button, h_flex, menu::{DropdownMenu as _, PopupMenuItem}, switch::Switch, v_flex,
-    ActiveTheme, Disableable, Sizable, StyledExt,
+    button::Button,
+    h_flex,
+    menu::{DropdownMenu as _, PopupMenuItem},
+    switch::Switch,
+    v_flex, ActiveTheme, Disableable, Sizable, StyledExt,
 };
 
 pub fn render_daemon_toggle(

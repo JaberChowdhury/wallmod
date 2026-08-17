@@ -92,12 +92,21 @@ pub fn render_workspace(
                         WorkspaceView::Standard => {
                             if let Some(path) = preview_path {
                                 div()
+                                    .id("preview_main")
                                     .size_full()
                                     .relative()
                                     .border_1()
                                     .border_color(cx.theme().border)
                                     .rounded_lg()
                                     .overflow_hidden()
+                                    .cursor_pointer()
+                                    .on_click({
+                                        let p = path.clone();
+                                        cx.listener(move |this, _, _, cx| {
+                                            this.app.ui.fullscreen_image = Some(p.clone());
+                                            cx.notify();
+                                        })
+                                    })
                                     .child(img(path).size_full().object_fit(ObjectFit::Contain))
                                     .into_any_element()
                             } else {
@@ -126,7 +135,16 @@ pub fn render_workspace(
                                                 .child(div().text_xs().font_bold().child("Original Base Image"))
                                                 .child(
                                                     if let Some(bp) = base_path {
-                                                        div().size_full().border_1().border_color(cx.theme().border).rounded_lg().overflow_hidden().child(img(bp).size_full().object_fit(ObjectFit::Contain)).into_any_element()
+                                                        div().id("preview_split_base").size_full().border_1().border_color(cx.theme().border).rounded_lg().overflow_hidden()
+                                                            .cursor_pointer()
+                                                            .on_click({
+                                                                let p = bp.clone();
+                                                                cx.listener(move |this, _, _, cx| {
+                                                                    this.app.ui.fullscreen_image = Some(p.clone());
+                                                                    cx.notify();
+                                                                })
+                                                            })
+                                                            .child(img(bp).size_full().object_fit(ObjectFit::Contain)).into_any_element()
                                                     } else {
                                                         div().child("None").into_any_element()
                                                     }
@@ -138,7 +156,16 @@ pub fn render_workspace(
                                                 .child(div().text_xs().font_bold().child("Processed Graded Output"))
                                                 .child(
                                                     if let Some(pp) = preview_path {
-                                                        div().size_full().border_1().border_color(cx.theme().border).rounded_lg().overflow_hidden().child(img(pp).size_full().object_fit(ObjectFit::Contain)).into_any_element()
+                                                        div().id("preview_split_out").size_full().border_1().border_color(cx.theme().border).rounded_lg().overflow_hidden()
+                                                            .cursor_pointer()
+                                                            .on_click({
+                                                                let p = pp.clone();
+                                                                cx.listener(move |this, _, _, cx| {
+                                                                    this.app.ui.fullscreen_image = Some(p.clone());
+                                                                    cx.notify();
+                                                                })
+                                                            })
+                                                            .child(img(pp).size_full().object_fit(ObjectFit::Contain)).into_any_element()
                                                     } else {
                                                         div().child("None").into_any_element()
                                                     }
@@ -553,10 +580,10 @@ pub fn render_workspace(
                                     .into_any_element()
                             }
                         }
-                        
+
                         WorkspaceView::ThemeAlbum => {
                             let mut view_content = v_flex().size_full().p_4().gap_4().overflow_y_scrollbar();
-                            
+
                             if view.app.ui.theme_album_generating {
                                 view_content = view_content.child(
                                     div().flex().size_full().justify_center().items_center().child(
@@ -577,7 +604,7 @@ pub fn render_workspace(
                                 );
                             } else {
                                 let mut grid = h_flex().flex_wrap().gap_4().w_full();
-                                for (i, (name, path)) in view.app.ui.theme_album_images.iter().enumerate() {
+                                for (_i, (name, path)) in view.app.ui.theme_album_images.iter().enumerate() {
                                     let n = name.clone();
                                     let p = path.clone();
                                     grid = grid.child(
@@ -1656,6 +1683,26 @@ pub fn render_workspace(
                                         cx.notify();
                                     })))
                             )
+                    )
+                    .into_any_element()
+            )
+        } else { None })
+        .children(if let Some(path) = &view.app.ui.fullscreen_image {
+            Some(
+                v_flex()
+                    .absolute()
+                    .inset_0()
+                    .bg(gpui::Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.9 })
+                    .items_center()
+                    .justify_center()
+                    .id("fullscreen_image_modal")
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.app.ui.fullscreen_image = None;
+                        cx.notify();
+                    }))
+                    .child(
+                        img(path.clone()).size_full().object_fit(ObjectFit::Contain)
                     )
                     .into_any_element()
             )

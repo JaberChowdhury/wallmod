@@ -88,6 +88,7 @@ pub enum WorkspaceView {
     Albums,
     Gowall,
     CodeRender,
+    ThemeAlbum,
 }
 
 impl WorkspaceView {
@@ -100,6 +101,8 @@ impl WorkspaceView {
         WorkspaceView::PaletteEditor,
         WorkspaceView::Albums,
         WorkspaceView::Gowall,
+        WorkspaceView::CodeRender,
+        WorkspaceView::ThemeAlbum,
     ];
 }
 
@@ -116,6 +119,7 @@ impl std::fmt::Display for WorkspaceView {
             WorkspaceView::Albums => write!(f, "Albums"),
             WorkspaceView::Gowall => write!(f, "Gowall GUI"),
             WorkspaceView::CodeRender => write!(f, "Code Render Engine"),
+            WorkspaceView::ThemeAlbum => write!(f, "Theme Album"),
         }
     }
 }
@@ -431,6 +435,7 @@ pub enum SidebarTab {
     Settings,
     CodeRender,
     Gowall,
+    ThemeAlbum,
 }
 
 impl SidebarTab {
@@ -444,6 +449,7 @@ impl SidebarTab {
         SidebarTab::Settings,
         SidebarTab::CodeRender,
         SidebarTab::Gowall,
+        SidebarTab::ThemeAlbum,
     ];
 }
 
@@ -459,6 +465,7 @@ impl std::fmt::Display for SidebarTab {
             SidebarTab::Settings => write!(f, "Settings"),
             SidebarTab::CodeRender => write!(f, "Code Render"),
             SidebarTab::Gowall => write!(f, "Gowall GUI"),
+            SidebarTab::ThemeAlbum => write!(f, "Theme Album"),
         }
     }
 }
@@ -534,6 +541,11 @@ pub struct WallmodViewModel {
     pub show_gradient_modal: bool,
     pub show_language_dropdown: bool,
     pub show_theme_dropdown: bool,
+    pub theme_album_images: Vec<(String, std::path::PathBuf)>,
+    pub theme_album_generating: bool,
+    pub theme_album_modal_open: bool,
+    pub theme_album_selected: Option<(String, std::path::PathBuf)>,
+    pub fullscreen_image: Option<std::path::PathBuf>,
 }
 
 impl Default for WallmodViewModel {
@@ -557,6 +569,11 @@ impl Default for WallmodViewModel {
             show_gradient_modal: false,
             show_language_dropdown: false,
             show_theme_dropdown: false,
+            theme_album_images: Vec::new(),
+            theme_album_generating: false,
+            theme_album_modal_open: false,
+            theme_album_selected: None,
+            fullscreen_image: None,
         }
     }
 }

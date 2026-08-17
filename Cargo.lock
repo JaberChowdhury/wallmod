@@ -8861,6 +8861,7 @@ dependencies = [
  "kmeans_colors",
  "lutgen",
  "lutgen-palettes",
+ "open",
  "oxipng",
  "palette",
  "pollster 0.3.0",

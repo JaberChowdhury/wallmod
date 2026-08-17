@@ -65,7 +65,7 @@ fn main() {
             let theme = gpui_component::Theme::global_mut(cx);
             theme.font_family = "Iceberg".into();
             theme.mono_font_family = "Iceberg".into();
-            
+
             // Apply Hum Theme Glassmorphism Aesthetics
             theme.background = gpui::rgba(0x09090b80).into();
             theme.secondary = gpui::rgba(0x18181b80).into(); // For sidebars/panels
