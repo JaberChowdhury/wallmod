@@ -1277,7 +1277,7 @@ pub fn render_workspace(
                                                 .child(div().text_sm().font_bold().child("Source Code Editor"))
                                                 .child(
                                                     div().flex_1().w_full().border_1().border_color(cx.theme().border).rounded_lg().bg(cx.theme().background).overflow_hidden()
-                                                        .child(gpui_component::input::Input::new(&input_view).w_full().h_full())
+                                                        .child(gpui_component::input::Textarea::new(&input_view).w_full().h_full())
                                                 )
                                         )
                                         .child(

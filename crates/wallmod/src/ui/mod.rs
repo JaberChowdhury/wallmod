@@ -25,7 +25,7 @@ pub struct WallmodView {
     pub palette_g_slider: Entity<SliderState>,
     pub palette_b_slider: Entity<SliderState>,
     pub palette_hex_input: Entity<gpui_component::input::InputState>,
-    pub code_render_input: Entity<gpui_component::input::InputState>,
+    pub code_render_input: Entity<gpui_component::input::TextareaState>,
     pub gradient_css_input: Entity<gpui_component::input::InputState>,
     pub code_render_window_title_input: Entity<gpui_component::input::InputState>,
     pub code_render_window_blur_slider: Entity<SliderState>,
@@ -314,8 +314,7 @@ impl WallmodView {
         ));
 
         let code_render_input = cx.new(|cx| {
-            gpui_component::input::InputState::new(window, cx)
-                .multi_line(true)
+            gpui_component::input::TextareaState::new(window, cx)
                 .placeholder("Enter code here or select a file...")
         });
 
