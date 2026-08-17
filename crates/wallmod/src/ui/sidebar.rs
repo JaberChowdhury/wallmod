@@ -20,8 +20,8 @@ use gpui_component::{
 /// Renders the active category sidebar controls cleanly separated without crowding.
 pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> impl IntoElement {
     let is_loading = view.app.state.is_loading();
-    let sidebar_tab = view.app.sidebar_tab;
-    let sub_tab = view.app.option_group_tab;
+    let sidebar_tab = view.app.ui.sidebar_tab;
+    let sub_tab = view.app.ui.option_group_tab;
     let selected_preset = view.app.selected_preset.clone();
     let algo = view.app.algorithm;
     let luma = view.app.preserve_luma;
@@ -173,7 +173,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                         .label("Open Gradient Editor")
                                         .w_full()
                                         .on_click(cx.listener(|this, _, _, cx| {
-                                            this.app.show_gradient_modal = true;
+                                            this.app.ui.show_gradient_modal = true;
                                             cx.notify();
                                         }))
                                 )
@@ -328,8 +328,8 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                     v_flex().gap_3().w_full().flex_1().overflow_y_scrollbar()
                         .child(
                             h_flex().gap_1().w_full().p_1().bg(cx.theme().secondary).rounded_md()
-                                .child(Button::new("sub_cg_0").child(gpui::svg().path("folder-open.svg").size_4().text_color(if sub_tab == 0 { cx.theme().secondary } else { cx.theme().primary })).child("Sources & Presets").small().flex_1().selected(sub_tab == 0).when(sub_tab == 0, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.option_group_tab = 0; cx.notify(); })))
-                                .child(Button::new("sub_cg_1").child(gpui::svg().path("settings.svg").size_4().text_color(if sub_tab == 1 { cx.theme().secondary } else { cx.theme().primary })).child("Remap Engine").small().flex_1().selected(sub_tab == 1).when(sub_tab == 1, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.option_group_tab = 1; cx.notify(); })))
+                                .child(Button::new("sub_cg_0").child(gpui::svg().path("folder-open.svg").size_4().text_color(if sub_tab == 0 { cx.theme().secondary } else { cx.theme().primary })).child("Sources & Presets").small().flex_1().selected(sub_tab == 0).when(sub_tab == 0, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.option_group_tab = 0; cx.notify(); })))
+                                .child(Button::new("sub_cg_1").child(gpui::svg().path("settings.svg").size_4().text_color(if sub_tab == 1 { cx.theme().secondary } else { cx.theme().primary })).child("Remap Engine").small().flex_1().selected(sub_tab == 1).when(sub_tab == 1, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.option_group_tab = 1; cx.notify(); })))
                         )
                         .child(
                             if sub_tab == 0 {
@@ -462,7 +462,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                                     .small()
                                                                     .outline()
                                                                     .cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                                        this.app.workspace_view = crate::app::state::WorkspaceView::NodePipeline;
+                                                                        this.app.ui.workspace_view = crate::app::state::WorkspaceView::NodePipeline;
                                                                         cx.notify();
                                                                     }))
                                                             )
@@ -521,8 +521,8 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                     v_flex().gap_3().w_full().flex_1().overflow_y_scrollbar()
                         .child(
                             h_flex().gap_1().w_full().p_1().bg(cx.theme().secondary).rounded_md()
-                                .child(Button::new("sub_ps_0").child(gpui::svg().path("settings.svg").size_4().text_color(if sub_tab == 0 { cx.theme().secondary } else { cx.theme().primary })).child("Basic Adjust").small().flex_1().selected(sub_tab == 0).when(sub_tab == 0, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.option_group_tab = 0; cx.notify(); })))
-                                .child(Button::new("sub_ps_1").child(gpui::svg().path("palette.svg").size_4().text_color(if sub_tab == 1 { cx.theme().secondary } else { cx.theme().primary })).child("Color & Blur").small().flex_1().selected(sub_tab == 1).when(sub_tab == 1, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.option_group_tab = 1; cx.notify(); })))
+                                .child(Button::new("sub_ps_0").child(gpui::svg().path("settings.svg").size_4().text_color(if sub_tab == 0 { cx.theme().secondary } else { cx.theme().primary })).child("Basic Adjust").small().flex_1().selected(sub_tab == 0).when(sub_tab == 0, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.option_group_tab = 0; cx.notify(); })))
+                                .child(Button::new("sub_ps_1").child(gpui::svg().path("palette.svg").size_4().text_color(if sub_tab == 1 { cx.theme().secondary } else { cx.theme().primary })).child("Color & Blur").small().flex_1().selected(sub_tab == 1).when(sub_tab == 1, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.option_group_tab = 1; cx.notify(); })))
                         )
                         .child(
                             if sub_tab == 0 {
@@ -601,8 +601,8 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                     v_flex().gap_3().w_full().flex_1().overflow_y_scrollbar()
                         .child(
                             h_flex().gap_1().w_full().p_1().bg(cx.theme().secondary).rounded_md()
-                                .child(Button::new("sub_eng_0").child(gpui::svg().path("panel-left.svg").size_4().text_color(if sub_tab == 0 { cx.theme().secondary } else { cx.theme().primary })).child("Backend & Display").small().flex_1().selected(sub_tab == 0).when(sub_tab == 0, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.option_group_tab = 0; cx.notify(); })))
-                                .child(Button::new("sub_eng_1").child(gpui::svg().path("calendar.svg").size_4().text_color(if sub_tab == 1 { cx.theme().secondary } else { cx.theme().primary })).child("Transitions & Daemon").small().flex_1().selected(sub_tab == 1).when(sub_tab == 1, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.option_group_tab = 1; cx.notify(); })))
+                                .child(Button::new("sub_eng_0").child(gpui::svg().path("panel-left.svg").size_4().text_color(if sub_tab == 0 { cx.theme().secondary } else { cx.theme().primary })).child("Backend & Display").small().flex_1().selected(sub_tab == 0).when(sub_tab == 0, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.option_group_tab = 0; cx.notify(); })))
+                                .child(Button::new("sub_eng_1").child(gpui::svg().path("calendar.svg").size_4().text_color(if sub_tab == 1 { cx.theme().secondary } else { cx.theme().primary })).child("Transitions & Daemon").small().flex_1().selected(sub_tab == 1).when(sub_tab == 1, |this| this.primary()).cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.option_group_tab = 1; cx.notify(); })))
                         )
                         .child(
                             if sub_tab == 0 {
@@ -1011,10 +1011,10 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                     let ram_pct = view.app.sys_ram_percent;
                     let fps = view.app.current_fps;
                     let cpu_threads = view.app.sys_cpu_threads.clone();
-                    let show_float = view.app.show_floating_stats;
-                    let f_fps = view.app.float_show_fps;
-                    let f_ram = view.app.float_show_ram;
-                    let f_cpu = view.app.float_show_cpu;
+                    let show_float = view.app.ui.show_floating_stats;
+                    let f_fps = view.app.ui.float_show_fps;
+                    let f_ram = view.app.ui.float_show_ram;
+                    let f_cpu = view.app.ui.float_show_cpu;
 
                     v_flex().gap_4().w_full().flex_1().overflow_y_scrollbar()
                         .child(div().h_px().w_full().bg(cx.theme().border))
@@ -1048,7 +1048,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                     h_flex().justify_between().items_center()
                                         .child(div().text_xs().font_bold().child("Floating Stats Overlay"))
                                         .child(Switch::new("sw_float_main").disabled(is_loading).checked(show_float).cursor_pointer().on_click(cx.listener(|this, val: &bool, _, cx| {
-                                            this.app.show_floating_stats = *val;
+                                            this.app.ui.show_floating_stats = *val;
                                             cx.notify();
                                         })))
                                 )
@@ -1058,7 +1058,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                             h_flex().justify_between().items_center()
                                                 .child(div().text_xs().child("Show FPS in Overlay"))
                                                 .child(Switch::new("sw_float_fps").disabled(is_loading).checked(f_fps).cursor_pointer().on_click(cx.listener(|this, val: &bool, _, cx| {
-                                                    this.app.float_show_fps = *val;
+                                                    this.app.ui.float_show_fps = *val;
                                                     cx.notify();
                                                 })))
                                         )
@@ -1066,7 +1066,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                             h_flex().justify_between().items_center()
                                                 .child(div().text_xs().child("Show RAM in Overlay"))
                                                 .child(Switch::new("sw_float_ram").disabled(is_loading).checked(f_ram).cursor_pointer().on_click(cx.listener(|this, val: &bool, _, cx| {
-                                                    this.app.float_show_ram = *val;
+                                                    this.app.ui.float_show_ram = *val;
                                                     cx.notify();
                                                 })))
                                         )
@@ -1074,7 +1074,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                             h_flex().justify_between().items_center()
                                                 .child(div().text_xs().child("Show CPU in Overlay"))
                                                 .child(Switch::new("sw_float_cpu").disabled(is_loading).checked(f_cpu).cursor_pointer().on_click(cx.listener(|this, val: &bool, _, cx| {
-                                                    this.app.float_show_cpu = *val;
+                                                    this.app.ui.float_show_cpu = *val;
                                                     cx.notify();
                                                 })))
                                         )

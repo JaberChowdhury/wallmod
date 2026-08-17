@@ -30,7 +30,7 @@ pub fn render_workspace(
     } else {
         None
     };
-    let workspace_view = view.app.workspace_view;
+    let workspace_view = view.app.ui.workspace_view;
     let preview_path = view.app.preview_path.clone();
     let base_path = view.app.base_image_path.clone();
     let img_name = view.app.image_filename.clone();
@@ -62,27 +62,27 @@ pub fn render_workspace(
                 .child(
                     Button::new("wv_std").child(gpui::svg().path("eye.svg").size_4().text_color(cx.theme().primary)).child("Output Visual").small()
                         .selected(workspace_view == WorkspaceView::Standard)
-                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.workspace_view = WorkspaceView::Standard; cx.notify(); }))
+                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.workspace_view = WorkspaceView::Standard; cx.notify(); }))
                 )
                 .child(
                     Button::new("wv_diff").child(gpui::svg().path("frame.svg").size_4().text_color(cx.theme().primary)).child("Split Diff").small()
                         .selected(workspace_view == WorkspaceView::SplitDiff)
-                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.workspace_view = WorkspaceView::SplitDiff; cx.notify(); }))
+                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.workspace_view = WorkspaceView::SplitDiff; cx.notify(); }))
                 )
                 .child(
                     Button::new("wv_tel").child(gpui::svg().path("layout-dashboard.svg").size_4().text_color(cx.theme().primary)).child("Dashboard Info").small()
                         .selected(workspace_view == WorkspaceView::Telemetry)
-                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.workspace_view = WorkspaceView::Telemetry; cx.notify(); }))
+                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.workspace_view = WorkspaceView::Telemetry; cx.notify(); }))
                 )
                 .child(
                     Button::new("wv_extract").child(gpui::svg().path("palette.svg").size_4().text_color(cx.theme().primary)).child("Extract Color").small()
-                        .selected(view.app.workspace_view == WorkspaceView::ExtractColor)
-                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.workspace_view = WorkspaceView::ExtractColor; cx.notify(); }))
+                        .selected(view.app.ui.workspace_view == WorkspaceView::ExtractColor)
+                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.workspace_view = WorkspaceView::ExtractColor; cx.notify(); }))
                 )
                 .child(
                     Button::new("wv_gal").child(gpui::svg().path("folder.svg").size_4().text_color(cx.theme().primary)).child("Album Gallery").small()
                         .selected(workspace_view == WorkspaceView::Albums)
-                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.workspace_view = WorkspaceView::Albums; cx.notify(); }))
+                        .cursor_pointer().on_click(cx.listener(|this, _, _, cx| { this.app.ui.workspace_view = WorkspaceView::Albums; cx.notify(); }))
                 )
         )
         .child(
@@ -199,8 +199,8 @@ pub fn render_workspace(
                                                                     let new_theme = crate::app::state::ThemeSource::CustomPalette("Extracted".to_string(), colors);
                                                                     this.app.apply_theme(new_theme);
                                                                     this.app.selected_preset = None;
-                                                                    this.app.workspace_view = crate::app::state::WorkspaceView::PaletteEditor;
-                                                                    this.app.selected_color_idx = None;
+                                                                    this.app.ui.workspace_view = crate::app::state::WorkspaceView::PaletteEditor;
+                                                                    this.app.ui.selected_color_idx = None;
                                                                     this.trigger_async_processing(cx, "Applying extracted palette...");
                                                                 }
                                                             }))
@@ -350,8 +350,8 @@ pub fn render_workspace(
                                                             let new_theme = crate::app::state::ThemeSource::CustomPalette("Favorites Palette".to_string(), colors);
                                                             this.app.apply_theme(new_theme);
                                                             this.app.selected_preset = None;
-                                                            this.app.workspace_view = crate::app::state::WorkspaceView::PaletteEditor;
-                                                            this.app.selected_color_idx = None;
+                                                            this.app.ui.workspace_view = crate::app::state::WorkspaceView::PaletteEditor;
+                                                            this.app.ui.selected_color_idx = None;
                                                             this.trigger_async_processing(cx, "Applying favorites palette...");
                                                         }
                                                     }
@@ -397,7 +397,7 @@ pub fn render_workspace(
                         WorkspaceView::PaletteEditor => {
                             if let crate::app::state::ThemeSource::CustomPalette(ref name, ref colors) = current_theme {
                                 let colors_clone = colors.clone();
-                                let selected_idx = view.app.selected_color_idx;
+                                let selected_idx = view.app.ui.selected_color_idx;
 
                                 v_flex().gap_4().size_full().p_6()
                                     .child(
@@ -434,7 +434,7 @@ pub fn render_workspace(
                                                             .bg(gpui::Rgba { r, g, b, a: 1.0 })
                                                             .cursor_pointer()
                                                             .on_click(cx.listener(move |view, _, _, cx| {
-                                                                view.app.selected_color_idx = Some(i); view.app.needs_hex_sync = true; view.app.needs_slider_sync = true;
+                                                                view.app.ui.selected_color_idx = Some(i); view.app.ui.needs_hex_sync = true; view.app.ui.needs_slider_sync = true;
 
                                                                 if let crate::app::state::ThemeSource::CustomPalette(_, ref colors) = view.app.current_theme {
                                                                     if let Some(c) = colors.get(i) {
@@ -443,7 +443,7 @@ pub fn render_workspace(
                                                                         let b_slider = cx.new(|_| gpui_component::slider::SliderState::new().min(0.0).max(255.0).step(1.0).default_value(c[2] as f32));
 
                                                                         view.subscriptions.push(cx.subscribe(&r_slider, |this, _, event: &gpui_component::slider::SliderEvent, cx| if let gpui_component::slider::SliderEvent::Change(val) = event {
-                                                                            if let Some(idx) = this.app.selected_color_idx {
+                                                                            if let Some(idx) = this.app.ui.selected_color_idx {
                                                                                 if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) = this.app.current_theme {
                                                                                     if let Some(c) = colors.get_mut(idx) { c[0] = val.start() as u8; }
                                                                                 }
@@ -451,7 +451,7 @@ pub fn render_workspace(
                                                                             cx.notify();
                                                                         }));
                                                                         view.subscriptions.push(cx.subscribe(&g_slider, |this, _, event: &gpui_component::slider::SliderEvent, cx| if let gpui_component::slider::SliderEvent::Change(val) = event {
-                                                                            if let Some(idx) = this.app.selected_color_idx {
+                                                                            if let Some(idx) = this.app.ui.selected_color_idx {
                                                                                 if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) = this.app.current_theme {
                                                                                     if let Some(c) = colors.get_mut(idx) { c[1] = val.start() as u8; }
                                                                                 }
@@ -459,7 +459,7 @@ pub fn render_workspace(
                                                                             cx.notify();
                                                                         }));
                                                                         view.subscriptions.push(cx.subscribe(&b_slider, |this, _, event: &gpui_component::slider::SliderEvent, cx| if let gpui_component::slider::SliderEvent::Change(val) = event {
-                                                                            if let Some(idx) = this.app.selected_color_idx {
+                                                                            if let Some(idx) = this.app.ui.selected_color_idx {
                                                                                 if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) = this.app.current_theme {
                                                                                     if let Some(c) = colors.get_mut(idx) { c[2] = val.start() as u8; }
                                                                                 }
@@ -492,13 +492,13 @@ pub fn render_workspace(
                                                 if let Some(idx) = selected_idx {
                                                     if let Some(rgb) = current_theme.as_custom_palette().and_then(|c| c.1.get(idx).copied()) {
                                                         let hex = format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2]);
-                                                        if view.app.needs_hex_sync {
+                                                        if view.app.ui.needs_hex_sync {
                                                             view.palette_hex_input.update(cx, |input, cx| {
                                                                 input.set_value(hex.clone(), window, cx);
                                                             });
-                                                            view.app.needs_hex_sync = false;
+                                                            view.app.ui.needs_hex_sync = false;
                                                         }
-                                                        if view.app.needs_slider_sync {
+                                                        if view.app.ui.needs_slider_sync {
                                                             view.custom_palette_color_picker.update(cx, |s, cx| {
                                                                 s.set_value(gpui::Rgba {
                                                                     r: rgb[0] as f32 / 255.0,
@@ -507,7 +507,7 @@ pub fn render_workspace(
                                                                     a: 1.0
                                                                 }, window, cx);
                                                             });
-                                                            view.app.needs_slider_sync = false;
+                                                            view.app.ui.needs_slider_sync = false;
                                                         }
                                                         v_flex().w(px(250.0)).gap_4().p_4().border_1().border_color(cx.theme().border).rounded_xl().bg(cx.theme().secondary)
                                                             .child(
@@ -522,7 +522,7 @@ pub fn render_workspace(
                                                                                 if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) = view.app.current_theme {
                                                                                     if colors.len() > 1 {
                                                                                         colors.remove(idx);
-                                                                                        view.app.selected_color_idx = None;
+                                                                                        view.app.ui.selected_color_idx = None;
                                                                                         cx.notify();
                                                                                     } else {
                                                                                         view.app.state = crate::app::AppState::Error("Cannot delete the last color.".to_string());
@@ -594,7 +594,7 @@ pub fn render_workspace(
                                                             .cursor_pointer().on_click(cx.listener(move |this, _, _, cx| {
                                                                 let p = p_clone.clone();
                                                                 this.app.preview_path = Some(p.clone());
-                                                                this.app.workspace_view = WorkspaceView::Standard;
+                                                                this.app.ui.workspace_view = WorkspaceView::Standard;
                                                                 cx.notify();
                                                                 cx.spawn(async move |this, cx| {
                                                                     cx.background_executor().timer(std::time::Duration::from_millis(1500)).await;
@@ -705,8 +705,8 @@ pub fn render_workspace(
                                                     this.app.chaining_mode = !this.app.chaining_mode;
                                                     cx.notify();
                                                 })))
-                                                .child(Button::new("btn_toggle_tracker").disabled(is_loading).label(if view.app.show_progress_panel { "Tracker: ON" } else { "Tracker: OFF" }).small().outline().selected(view.app.show_progress_panel).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                    this.app.show_progress_panel = !this.app.show_progress_panel;
+                                                .child(Button::new("btn_toggle_tracker").disabled(is_loading).label(if view.app.ui.show_progress_panel { "Tracker: ON" } else { "Tracker: OFF" }).small().outline().selected(view.app.ui.show_progress_panel).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
+                                                    this.app.ui.show_progress_panel = !this.app.ui.show_progress_panel;
                                                     cx.notify();
                                                 })))
                                                 .child(Button::new("btn_pipe_clear").disabled(is_loading).child(gpui::svg().path("close.svg").size_4().text_color(gpui::Rgba { r: 0.9, g: 0.2, b: 0.2, a: 1.0 })).tooltip("Reset Chain").small().outline().cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
@@ -1162,7 +1162,7 @@ pub fn render_workspace(
                                                 .child(h_flex().gap_2().items_center().child(gpui::svg().path("check.svg").size_5().text_color(cx.theme().primary)).child(div().font_bold().child("Final Output")))
                                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("Global Output Bit-Depth: {}", global_bd.display_name())))
                                                 .child(Button::new("btn_view_out").disabled(is_loading).tooltip("View Output Visual").child(gpui::svg().path("check.svg").size_4().text_color(cx.theme().primary)).small().primary().w_full().cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                    this.app.workspace_view = crate::app::state::WorkspaceView::Standard;
+                                                    this.app.ui.workspace_view = crate::app::state::WorkspaceView::Standard;
                                                     cx.notify();
                                                 })))
                                         )
@@ -1402,7 +1402,7 @@ pub fn render_workspace(
                             )
                     )
                     .into_any_element()) })
-        .children(if view.app.show_gradient_modal {
+        .children(if view.app.ui.show_gradient_modal {
             Some(
                 v_flex()
                     .absolute()
@@ -1608,7 +1608,7 @@ pub fn render_workspace(
                                         let json = serde_json::to_string(&this.app.code_render_advanced_gradient).unwrap_or_default();
                                         this.app.code_render_bg_color = format!("gradient_adv:{}", json);
                                         this.trigger_code_render(cx, false);
-                                        this.app.show_gradient_modal = false;
+                                        this.app.ui.show_gradient_modal = false;
                                         cx.notify();
                                     })))
                             )

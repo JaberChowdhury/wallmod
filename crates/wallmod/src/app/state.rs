@@ -513,3 +513,50 @@ impl std::fmt::Display for WallpaperBackend {
         }
     }
 }
+
+#[derive(Debug, Clone)]
+pub struct WallmodViewModel {
+    pub needs_hex_sync: bool,
+    pub needs_slider_sync: bool,
+    pub is_zoomed: bool,
+    pub workspace_view: WorkspaceView,
+    pub sidebar_tab: SidebarTab,
+    pub active_tab: AppTab,
+    pub selected_color_idx: Option<usize>,
+    pub option_group_tab: usize,
+    pub show_header_dropdown: bool,
+    pub show_floating_stats: bool,
+    pub float_show_fps: bool,
+    pub float_show_ram: bool,
+    pub float_show_cpu: bool,
+    pub show_progress_panel: bool,
+    pub processing_status: Option<String>,
+    pub show_gradient_modal: bool,
+    pub show_language_dropdown: bool,
+    pub show_theme_dropdown: bool,
+}
+
+impl Default for WallmodViewModel {
+    fn default() -> Self {
+        Self {
+            needs_hex_sync: false,
+            needs_slider_sync: false,
+            is_zoomed: false,
+            workspace_view: WorkspaceView::Standard,
+            sidebar_tab: SidebarTab::ColorGrading,
+            active_tab: AppTab::Themer,
+            selected_color_idx: None,
+            option_group_tab: 0,
+            show_header_dropdown: false,
+            show_floating_stats: false,
+            float_show_fps: true,
+            float_show_ram: true,
+            float_show_cpu: true,
+            show_progress_panel: false,
+            processing_status: None,
+            show_gradient_modal: false,
+            show_language_dropdown: false,
+            show_theme_dropdown: false,
+        }
+    }
+}

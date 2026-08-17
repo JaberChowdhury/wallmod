@@ -12,7 +12,7 @@ use gpui_component::{
 
 /// Renders the primary application header bar with clean vector icons and no bracketed text.
 pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> impl IntoElement {
-    let sidebar_tab = view.app.sidebar_tab;
+    let sidebar_tab = view.app.ui.sidebar_tab;
     let is_dark = view.app.is_dark_mode;
 
     let is_loading = matches!(view.app.state, crate::app::AppState::Loading(_, _));
@@ -169,19 +169,19 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                                 .on_mouse_down(
                                     MouseButton::Left,
                                     cx.listener(|this, _, window, cx| {
-                                        if this.app.is_zoomed {
+                                        if this.app.ui.is_zoomed {
                                             window.zoom_window();
-                                            this.app.is_zoomed = false;
+                                            this.app.ui.is_zoomed = false;
                                         } else {
                                             window.zoom_window();
-                                            this.app.is_zoomed = true;
+                                            this.app.ui.is_zoomed = true;
                                         }
                                         cx.notify();
                                     }),
                                 )
                                 .child(
                                     gpui::svg()
-                                        .path(if view.app.is_zoomed {
+                                        .path(if view.app.ui.is_zoomed {
                                             "window-restore.svg"
                                         } else {
                                             "frame.svg"
@@ -250,9 +250,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                             this.primary()
                         })
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.sidebar_tab = SidebarTab::ColorGrading;
-                            this.app.option_group_tab = 0;
-                            this.app.workspace_view = crate::app::state::WorkspaceView::Standard;
+                            this.app.ui.sidebar_tab = SidebarTab::ColorGrading;
+                            this.app.ui.option_group_tab = 0;
+                            this.app.ui.workspace_view = crate::app::state::WorkspaceView::Standard;
                             cx.notify();
                         })),
                 )
@@ -273,9 +273,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                             this.primary()
                         })
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.sidebar_tab = SidebarTab::PhotoshopEffects;
-                            this.app.option_group_tab = 0;
-                            this.app.workspace_view = crate::app::state::WorkspaceView::Standard;
+                            this.app.ui.sidebar_tab = SidebarTab::PhotoshopEffects;
+                            this.app.ui.option_group_tab = 0;
+                            this.app.ui.workspace_view = crate::app::state::WorkspaceView::Standard;
                             cx.notify();
                         })),
                 )
@@ -294,9 +294,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                         .selected(sidebar_tab == SidebarTab::Gowall)
                         .when(sidebar_tab == SidebarTab::Gowall, |this| this.primary())
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.sidebar_tab = SidebarTab::Gowall;
-                            this.app.option_group_tab = 0;
-                            this.app.workspace_view = crate::app::state::WorkspaceView::Gowall;
+                            this.app.ui.sidebar_tab = SidebarTab::Gowall;
+                            this.app.ui.option_group_tab = 0;
+                            this.app.ui.workspace_view = crate::app::state::WorkspaceView::Gowall;
                             cx.notify();
                         })),
                 )
@@ -317,9 +317,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                             this.primary()
                         })
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.sidebar_tab = SidebarTab::DesktopEngine;
-                            this.app.option_group_tab = 0;
-                            this.app.workspace_view = crate::app::state::WorkspaceView::Standard;
+                            this.app.ui.sidebar_tab = SidebarTab::DesktopEngine;
+                            this.app.ui.option_group_tab = 0;
+                            this.app.ui.workspace_view = crate::app::state::WorkspaceView::Standard;
                             cx.notify();
                         })),
                 )
@@ -340,9 +340,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                             this.primary()
                         })
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.sidebar_tab = SidebarTab::FavoriteColors;
-                            this.app.option_group_tab = 0;
-                            this.app.workspace_view =
+                            this.app.ui.sidebar_tab = SidebarTab::FavoriteColors;
+                            this.app.ui.option_group_tab = 0;
+                            this.app.ui.workspace_view =
                                 crate::app::state::WorkspaceView::FavoriteColors;
                             cx.notify();
                         })),
@@ -362,9 +362,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                         .selected(sidebar_tab == SidebarTab::CodeRender)
                         .when(sidebar_tab == SidebarTab::CodeRender, |this| this.primary())
                         .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.sidebar_tab = SidebarTab::CodeRender;
-                            this.app.option_group_tab = 0;
-                            this.app.workspace_view = crate::app::state::WorkspaceView::CodeRender;
+                            this.app.ui.sidebar_tab = SidebarTab::CodeRender;
+                            this.app.ui.option_group_tab = 0;
+                            this.app.ui.workspace_view = crate::app::state::WorkspaceView::CodeRender;
                             cx.notify();
                         })),
                 )
@@ -387,8 +387,8 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                                     menu =
                                         menu.item(PopupMenuItem::new("Floating Stats").on_click(
                                             window.listener_for(&ve1, |this, _, _, cx| {
-                                                this.app.show_floating_stats =
-                                                    !this.app.show_floating_stats;
+                                                this.app.ui.show_floating_stats =
+                                                    !this.app.ui.show_floating_stats;
                                                 cx.notify();
                                             }),
                                         ));
@@ -396,10 +396,10 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                                     let ve2 = ve.clone();
                                     menu = menu.item(PopupMenuItem::new("Export & Sync").on_click(
                                         window.listener_for(&ve2, |this, _, _, cx| {
-                                            this.app.sidebar_tab =
+                                            this.app.ui.sidebar_tab =
                                                 crate::app::SidebarTab::ExportSync;
-                                            this.app.option_group_tab = 0;
-                                            this.app.workspace_view =
+                                            this.app.ui.option_group_tab = 0;
+                                            this.app.ui.workspace_view =
                                                 crate::app::WorkspaceView::Standard;
                                             cx.notify();
                                         }),
@@ -408,9 +408,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                                     let ve3 = ve.clone();
                                     menu = menu.item(PopupMenuItem::new("AI & Tools").on_click(
                                         window.listener_for(&ve3, |this, _, _, cx| {
-                                            this.app.sidebar_tab = crate::app::SidebarTab::ToolsExt;
-                                            this.app.option_group_tab = 0;
-                                            this.app.workspace_view =
+                                            this.app.ui.sidebar_tab = crate::app::SidebarTab::ToolsExt;
+                                            this.app.ui.option_group_tab = 0;
+                                            this.app.ui.workspace_view =
                                                 crate::app::WorkspaceView::Standard;
                                             cx.notify();
                                         }),
@@ -419,9 +419,9 @@ pub fn render_header(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> i
                                     let ve4 = ve.clone();
                                     menu = menu.item(PopupMenuItem::new("Settings").on_click(
                                         window.listener_for(&ve4, |this, _, _, cx| {
-                                            this.app.sidebar_tab = crate::app::SidebarTab::Settings;
-                                            this.app.option_group_tab = 0;
-                                            this.app.workspace_view =
+                                            this.app.ui.sidebar_tab = crate::app::SidebarTab::Settings;
+                                            this.app.ui.option_group_tab = 0;
+                                            this.app.ui.workspace_view =
                                                 crate::app::WorkspaceView::Standard;
                                             cx.notify();
                                         }),

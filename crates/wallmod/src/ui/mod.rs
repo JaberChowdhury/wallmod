@@ -204,7 +204,7 @@ impl WallmodView {
         subscriptions.push(
             cx.subscribe(&palette_r_slider, |this, _, event: &SliderEvent, cx| {
                 if let SliderEvent::Change(val) = event {
-                    if let Some(idx) = this.app.selected_color_idx {
+                    if let Some(idx) = this.app.ui.selected_color_idx {
                         if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) =
                             this.app.current_theme
                         {
@@ -213,7 +213,7 @@ impl WallmodView {
                             }
                         }
                     }
-                    this.app.needs_hex_sync = true;
+                    this.app.ui.needs_hex_sync = true;
                     cx.notify();
                 }
             }),
@@ -221,7 +221,7 @@ impl WallmodView {
         subscriptions.push(
             cx.subscribe(&palette_g_slider, |this, _, event: &SliderEvent, cx| {
                 if let SliderEvent::Change(val) = event {
-                    if let Some(idx) = this.app.selected_color_idx {
+                    if let Some(idx) = this.app.ui.selected_color_idx {
                         if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) =
                             this.app.current_theme
                         {
@@ -230,7 +230,7 @@ impl WallmodView {
                             }
                         }
                     }
-                    this.app.needs_hex_sync = true;
+                    this.app.ui.needs_hex_sync = true;
                     cx.notify();
                 }
             }),
@@ -238,7 +238,7 @@ impl WallmodView {
         subscriptions.push(
             cx.subscribe(&palette_b_slider, |this, _, event: &SliderEvent, cx| {
                 if let SliderEvent::Change(val) = event {
-                    if let Some(idx) = this.app.selected_color_idx {
+                    if let Some(idx) = this.app.ui.selected_color_idx {
                         if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) =
                             this.app.current_theme
                         {
@@ -247,7 +247,7 @@ impl WallmodView {
                             }
                         }
                     }
-                    this.app.needs_hex_sync = true;
+                    this.app.ui.needs_hex_sync = true;
                     cx.notify();
                 }
             }),
@@ -271,7 +271,7 @@ impl WallmodView {
                 .await;
             let _ = this.update(cx, |view, cx| {
                 view.app.update_system_stats();
-                if view.app.sidebar_tab == crate::app::state::SidebarTab::Settings {
+                if view.app.ui.sidebar_tab == crate::app::state::SidebarTab::Settings {
                     cx.notify();
                 }
             });
@@ -292,7 +292,7 @@ impl WallmodView {
                             u8::from_str_radix(&text[3..5], 16),
                             u8::from_str_radix(&text[5..7], 16),
                         ) {
-                            if let Some(idx) = this.app.selected_color_idx {
+                            if let Some(idx) = this.app.ui.selected_color_idx {
                                 if let crate::app::state::ThemeSource::CustomPalette(
                                     _,
                                     ref mut colors,
@@ -305,7 +305,7 @@ impl WallmodView {
                                     }
                                 }
                             }
-                            this.app.needs_slider_sync = true;
+                            this.app.ui.needs_slider_sync = true;
                         }
                     }
                     cx.notify();
@@ -456,7 +456,7 @@ impl WallmodView {
                 let gpui_component::color_picker::ColorPickerEvent::Change(hsla) = ev;
                 if let Some(color) = hsla {
                     let rgba = gpui::Rgba::from(*color);
-                    if let Some(idx) = this.app.selected_color_idx {
+                    if let Some(idx) = this.app.ui.selected_color_idx {
                         if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) =
                             this.app.current_theme
                         {
@@ -592,7 +592,7 @@ impl WallmodView {
                 if let Ok(lock) = status_tracker_ui.lock() {
                     if let Some(msg) = lock.clone() {
                         let _ = this_view.update(cx, |view: &mut WallmodView, cx| {
-                            view.app.processing_status = Some(msg);
+                            view.app.ui.processing_status = Some(msg);
                             cx.notify();
                         });
                     }
@@ -641,16 +641,16 @@ impl WallmodView {
                     Ok(Some((processed_dyn, temp_path, histogram, wcag_contrast))) => {
                         view.app
                             .update_preview(processed_dyn, temp_path, histogram, wcag_contrast);
-                        view.app.processing_status = None;
+                        view.app.ui.processing_status = None;
                     },
                     Ok(None) => {
                         view.app.state = crate::app::AppState::Idle;
-                        view.app.processing_status = None;
+                        view.app.ui.processing_status = None;
                     },
                     Err(err) => {
                         eprintln!("Processing error: {}", err);
                         view.app.state = crate::app::AppState::Error(err);
-                        view.app.processing_status = None;
+                        view.app.ui.processing_status = None;
                     },
                 }
                 cx.notify();
@@ -708,7 +708,7 @@ fn render_floating_tracker(
     app: &crate::app::WallmodApp,
     cx: &mut Context<WallmodView>,
 ) -> AnyElement {
-    let (status_text, is_idle) = match &app.processing_status {
+    let (status_text, is_idle) = match &app.ui.processing_status {
         Some(msg) => (msg.clone(), false),
         None => {
             if matches!(
@@ -777,7 +777,7 @@ fn render_floating_stats(
     };
 
     let mut items = Vec::new();
-    if app.float_show_fps {
+    if app.ui.float_show_fps {
         items.push(
             h_flex()
                 .justify_between()
@@ -799,7 +799,7 @@ fn render_floating_stats(
                 .into_any_element(),
         );
     }
-    if app.float_show_ram {
+    if app.ui.float_show_ram {
         items.push(
             h_flex()
                 .justify_between()
@@ -821,7 +821,7 @@ fn render_floating_stats(
                 .into_any_element(),
         );
     }
-    if app.float_show_cpu {
+    if app.ui.float_show_cpu {
         items.push(
             h_flex()
                 .justify_between()
@@ -909,7 +909,7 @@ impl Render for WallmodView {
                             .flex_1()
                             .w_full()
                             .overflow_hidden()
-                            .children(if self.app.sidebar_tab == crate::app::SidebarTab::Gowall {
+                            .children(if self.app.ui.sidebar_tab == crate::app::SidebarTab::Gowall {
                                 None
                             } else {
                                 Some(sidebar::render_sidebar(self, cx))
@@ -917,12 +917,12 @@ impl Render for WallmodView {
                             .child(workspace::render_workspace(self, window, cx)),
                     ),
             )
-            .children(if self.app.show_floating_stats {
+            .children(if self.app.ui.show_floating_stats {
                 Some(render_floating_stats(&self.app, cx))
             } else {
                 None
             })
-            .children(if self.app.show_progress_panel {
+            .children(if self.app.ui.show_progress_panel {
                 Some(render_floating_tracker(&self.app, cx))
             } else {
                 None

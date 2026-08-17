@@ -153,8 +153,8 @@ pub fn render_swatches(
                         view.app.apply_theme(new_theme);
                         view.app.selected_preset = None;
                     }
-                    view.app.workspace_view = crate::app::WorkspaceView::PaletteEditor;
-                    view.app.selected_color_idx = None;
+                    view.app.ui.workspace_view = crate::app::WorkspaceView::PaletteEditor;
+                    view.app.ui.selected_color_idx = None;
                     cx.notify();
                 })),
         )

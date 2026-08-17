@@ -58,8 +58,7 @@ impl Default for GradientConfig {
 
 /// Core Application Struct. Contains zero GUI framework dependencies.
 pub struct WallmodApp {
-    pub needs_hex_sync: bool,
-    pub needs_slider_sync: bool,
+    pub ui: crate::app::state::WallmodViewModel,
     pub base_image_path: Option<PathBuf>,
     pub base_image_dyn: Option<image::DynamicImage>,
     pub preview_path: Option<PathBuf>,
@@ -74,8 +73,6 @@ pub struct WallmodApp {
     pub algorithm: RemapAlgorithm,
     pub preserve_luma: bool,
     pub hald_level: u8,
-    pub is_zoomed: bool,
-    pub workspace_view: WorkspaceView,
     pub wcag_contrast: f32,
     pub swww_transition: String,
     pub target_display: String,
@@ -85,7 +82,6 @@ pub struct WallmodApp {
     pub selected_album: Option<PathBuf>,
     pub album_images: Vec<PathBuf>,
     pub scanning_gallery: bool,
-    pub sidebar_tab: SidebarTab,
     pub wallpaper_backend: WallpaperBackend,
     pub is_dark_mode: bool,
     pub blur_sigma: f32,
@@ -93,11 +89,9 @@ pub struct WallmodApp {
     pub dither_enabled: bool,
     pub pixel_sort_enabled: bool,
     pub oklab_mapping: bool,
-    pub active_tab: crate::app::state::AppTab,
     pub extracted_colors: Option<Vec<(String, f32)>>,
 
     // Palette Editor State
-    pub selected_color_idx: Option<usize>,
     pub histogram_data: Option<HistogramData>,
     pub daemon_enabled: bool,
     pub day_time_hour: u32,
@@ -105,7 +99,6 @@ pub struct WallmodApp {
     pub day_theme: String,
     pub night_theme: String,
     pub photoshop_params: crate::modules::photoshop::PhotoshopParams,
-    pub option_group_tab: usize,
     pub split_diff_ratio: f32,
     pub export_dir: Option<PathBuf>,
     pub theme_chain: Vec<crate::app::state::ThemeChainNode>,
@@ -119,25 +112,17 @@ pub struct WallmodApp {
     pub current_fps: f32,
     pub favorite_colors: Vec<String>,
     pub favorite_palette_selection: std::collections::HashSet<String>,
-    pub show_header_dropdown: bool,
-    pub show_floating_stats: bool,
-    pub float_show_fps: bool,
-    pub float_show_ram: bool,
-    pub float_show_cpu: bool,
     pub auto_apply_nodes: bool,
     pub saved_colors: Vec<String>,
     pub preset_name_input: String,
     pub extraction_algo: usize,
     pub gowall_state: crate::app::gowall_state::GowallState,
-    pub show_progress_panel: bool,
-    pub processing_status: Option<String>,
     pub code_render_language: String,
     pub code_render_theme: String,
     pub code_render_bg_color: String,
     pub code_render_bg_grad_c1: String,
     pub code_render_bg_grad_c2: String,
     pub code_render_advanced_gradient: GradientConfig,
-    pub show_gradient_modal: bool,
     pub css_gradient_input: String,
     pub code_render_pad_horiz: u32,
     pub code_render_pad_vert: u32,
@@ -162,8 +147,6 @@ pub struct WallmodApp {
     pub code_render_editor_bg_style: String,
 
     pub code_render_preview: Option<PathBuf>,
-    pub show_language_dropdown: bool,
-    pub show_theme_dropdown: bool,
 }
 
 impl Default for WallmodApp {
@@ -183,6 +166,7 @@ impl WallmodApp {
     pub fn new() -> Self {
         let initial_theme = ThemeSource::Preset("Default".to_string());
         Self {
+            ui: crate::app::state::WallmodViewModel::default(),
             base_image_path: None,
             base_image_dyn: None,
             preview_path: None,
@@ -197,8 +181,6 @@ impl WallmodApp {
             algorithm: RemapAlgorithm::Gaussian,
             preserve_luma: false,
             hald_level: 8,
-            is_zoomed: false,
-            workspace_view: WorkspaceView::Standard,
             wcag_contrast: 0.0,
             swww_transition: "wipe".to_string(),
             target_display: "All Displays".to_string(),
@@ -208,7 +190,6 @@ impl WallmodApp {
             selected_album: None,
             album_images: Vec::new(),
             scanning_gallery: false,
-            sidebar_tab: SidebarTab::ColorGrading,
             wallpaper_backend: WallpaperBackend::Auto,
             is_dark_mode: true,
             blur_sigma: 0.0,
@@ -216,9 +197,7 @@ impl WallmodApp {
             dither_enabled: false,
             pixel_sort_enabled: false,
             oklab_mapping: true,
-            active_tab: crate::app::state::AppTab::Themer,
             extracted_colors: None,
-            selected_color_idx: None,
             histogram_data: None,
             daemon_enabled: false,
             day_time_hour: 8,
@@ -226,7 +205,6 @@ impl WallmodApp {
             day_theme: "Catppuccin".to_string(),
             night_theme: "Tokyo Dark".to_string(),
             photoshop_params: crate::modules::photoshop::PhotoshopParams::default(),
-            option_group_tab: 0,
             split_diff_ratio: 0.5,
             export_dir: None,
             theme_chain: vec![crate::app::state::ThemeChainNode {
@@ -246,27 +224,17 @@ impl WallmodApp {
             current_fps: 60.0,
             favorite_colors: Vec::new(),
             favorite_palette_selection: std::collections::HashSet::new(),
-            show_header_dropdown: false,
-            show_floating_stats: false,
-            needs_hex_sync: false,
-            needs_slider_sync: false,
-            float_show_fps: true,
-            float_show_ram: true,
-            float_show_cpu: true,
             auto_apply_nodes: false,
             saved_colors: Vec::new(),
             preset_name_input: String::new(),
             extraction_algo: 0,
             gowall_state: crate::app::gowall_state::GowallState::new(),
-            show_progress_panel: false,
-            processing_status: None,
             code_render_language: "rust".to_string(),
             code_render_theme: "Dracula".to_string(),
             code_render_bg_color: "#abb8c3".to_string(),
             code_render_bg_grad_c1: "#2b5876".to_string(),
             code_render_bg_grad_c2: "#4e4376".to_string(),
             code_render_advanced_gradient: GradientConfig::default(),
-            show_gradient_modal: false,
             css_gradient_input: "".to_string(),
             code_render_pad_horiz: 80,
             code_render_pad_vert: 100,
@@ -288,8 +256,6 @@ impl WallmodApp {
             code_render_shadow_offset_y: 0,
             code_render_editor_bg_style: "Solid".to_string(),
             code_render_preview: None,
-            show_language_dropdown: false,
-            show_theme_dropdown: false,
         }
     }
 
@@ -1096,7 +1062,7 @@ mod tests {
     #[test]
     fn test_wallmodapp_initialization() {
         let app = WallmodApp::new();
-        assert_eq!(app.active_tab, AppTab::Themer);
+        assert_eq!(app.ui.active_tab, AppTab::Themer);
         assert_eq!(app.global_bit_depth, BitDepthStyle::Bit32);
         assert_eq!(app.current_theme.display_name(), "Default");
     }
@@ -1104,10 +1070,10 @@ mod tests {
     #[test]
     fn test_toggling_tabs() {
         let mut app = WallmodApp::new();
-        assert_eq!(app.active_tab, AppTab::Themer);
+        assert_eq!(app.ui.active_tab, AppTab::Themer);
         
-        app.active_tab = AppTab::Upscaler;
-        assert_eq!(app.active_tab, AppTab::Upscaler);
+        app.ui.active_tab = AppTab::Upscaler;
+        assert_eq!(app.ui.active_tab, AppTab::Upscaler);
     }
 
     #[test]

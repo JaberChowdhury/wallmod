@@ -15,7 +15,7 @@ pub fn render_floating_stats(
     };
 
     let mut items = Vec::new();
-    if app.float_show_fps {
+    if app.ui.float_show_fps {
         items.push(
             h_flex()
                 .justify_between()
@@ -32,7 +32,7 @@ pub fn render_floating_stats(
                 .into_any_element(),
         );
     }
-    if app.float_show_ram {
+    if app.ui.float_show_ram {
         items.push(
             h_flex()
                 .justify_between()
@@ -49,7 +49,7 @@ pub fn render_floating_stats(
                 .into_any_element(),
         );
     }
-    if app.float_show_cpu {
+    if app.ui.float_show_cpu {
         items.push(
             h_flex()
                 .justify_between()
