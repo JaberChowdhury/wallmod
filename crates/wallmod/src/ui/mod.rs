@@ -7,6 +7,7 @@ pub mod histogram;
 pub mod sidebar;
 pub mod swatches;
 pub mod workspace;
+pub mod components;
 
 use crate::app::WallmodApp;
 use gpui::*;

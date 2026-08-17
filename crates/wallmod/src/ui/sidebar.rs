@@ -37,13 +37,9 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
     let seam_target = view.app.seam_carve_target;
     let img_w = view.app.image_width;
     let ps = view.app.photoshop_params;
-    let daemon = view.app.daemon_enabled;
-    let day_t = view.app.day_theme.clone();
-    let night_t = view.app.night_theme.clone();
 
     let current_theme = view.app.current_theme.clone();
     let chaining_mode = view.app.chaining_mode;
-    let bit_depth = view.app.global_bit_depth;
 
     let view_entity = cx.entity().clone();
 
@@ -432,20 +428,8 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                             )
                                                     )
                                                     .child(
-                                                        v_flex().gap_2().pt_2().border_t_1().border_color(cx.theme().border)
-                                                            .child(div().text_sm().font_bold().child("Retro Bit-Depth & Style"))
-                                                            .child(
-                                                                h_flex().gap_1().w_full()
-                                                                    .child(Button::new("bd_32").disabled(is_loading).child(gpui::svg().path("monitor.svg").size_4().text_color(cx.theme().primary)).child("32-bit").small().flex_1().selected(bit_depth == backend::types::BitDepthStyle::Bit32).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                                        this.app.global_bit_depth = backend::types::BitDepthStyle::Bit32; this.trigger_async_processing(cx, "Setting 32-bit color...");
-                                                                    })))
-                                                                    .child(Button::new("bd_16").disabled(is_loading).child(gpui::svg().path("cpu.svg").size_4().text_color(cx.theme().primary)).child("16-bit").small().flex_1().selected(bit_depth == backend::types::BitDepthStyle::Bit16).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                                        this.app.global_bit_depth = backend::types::BitDepthStyle::Bit16; this.trigger_async_processing(cx, "Applying 16-bit High Color...");
-                                                                    })))
-                                                                    .child(Button::new("bd_8").disabled(is_loading).child(gpui::svg().path("layers.svg").size_4().text_color(cx.theme().primary)).child("8-bit").small().flex_1().selected(bit_depth == backend::types::BitDepthStyle::Bit8).cursor_pointer().on_click(cx.listener(|this, _, _, cx| {
-                                                                        this.app.global_bit_depth = backend::types::BitDepthStyle::Bit8; this.trigger_async_processing(cx, "Applying 8-bit VGA style...");
-                                                                    })))
-                                                            )
+                                                        v_flex()
+                                                            .child(crate::ui::components::bit_depth_selector::render_bit_depth_selector(view, cx))
                                                             .child(
                                                                 h_flex().justify_between().items_center().pt_1()
                                                                     .child(div().text_xs().font_bold().child(if chaining_mode { "Chaining Mode: ON (Append)" } else { "Explore Mode: Single Theme" }))
@@ -658,61 +642,7 @@ pub fn render_sidebar(view: &mut WallmodView, cx: &mut Context<WallmodView>) -> 
                                                     }))
                                             }))
                                     )
-                                    .child(
-                                        h_flex().items_center().justify_between().pt_2()
-                                            .child(div().text_sm().child("Automated Scheduler Daemon"))
-                                            .child(Switch::new("sw_daemon").disabled(is_loading).checked(daemon).cursor_pointer().on_click(cx.listener(|this, val: &bool, _, cx| {
-                                                this.app.daemon_enabled = *val;
-                                                cx.notify();
-                                            })))
-                                    )
-                                    .child(
-                                        if daemon {
-                                            v_flex().gap_2().p_3().border_1().border_color(cx.theme().border).rounded_lg().bg(cx.theme().secondary)
-                                                .child(div().text_xs().font_bold().child("Daytime Theme"))
-                                                .child(
-                                                    Button::new("btn_day_dropdown").disabled(is_loading)
-                                                        .label(format!("Day: {}", day_t))
-                                                        .child(gpui::svg().path("sun.svg").size_4().text_color(cx.theme().primary))
-                                                        .w_full().small().outline()
-                                                        .dropdown_menu({
-                                                            let ve = view_entity.clone();
-                                                            move |mut menu, window, _| {
-                                                                for &name in PRESET_NAMES.iter() {
-                                                                    let n = name.to_string();
-                                                                    let ve = ve.clone();
-                                                                    menu = menu.item(PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
-                                                                        this.app.day_theme = n.clone(); cx.notify();
-                                                                    })));
-                                                                }
-                                                                menu
-                                                            }
-                                                        })
-                                                )
-                                                .child(div().text_xs().font_bold().pt_1().child("Nighttime Theme"))
-                                                .child(
-                                                    Button::new("btn_night_dropdown").disabled(is_loading)
-                                                        .label(format!("Night: {}", night_t))
-                                                        .child(gpui::svg().path("moon.svg").size_4().text_color(cx.theme().primary))
-                                                        .w_full().small().outline()
-                                                        .dropdown_menu({
-                                                            let ve = view_entity.clone();
-                                                            move |mut menu, window, _| {
-                                                                for &name in PRESET_NAMES.iter() {
-                                                                    let n = name.to_string();
-                                                                    let ve = ve.clone();
-                                                                    menu = menu.item(PopupMenuItem::new(name).on_click(window.listener_for(&ve, move |this, _, _, cx| {
-                                                                        this.app.night_theme = n.clone(); cx.notify();
-                                                                    })));
-                                                                }
-                                                                menu
-                                                            }
-                                                        })
-                                                )
-                                        } else {
-                                            v_flex()
-                                        }
-                                    )
+                                    .child(crate::ui::components::daemon_toggle::render_daemon_toggle(view, cx))
                             }
                         )
                         .child(
