@@ -2,17 +2,32 @@
 //! Refactored into clean modular components following standard software engineering practices.
 
 pub mod components;
-pub mod gowall_tab;
 pub mod header;
 pub mod histogram;
 pub mod sidebar;
 pub mod swatches;
 pub mod workspace;
+pub mod theme_engine_panel;
 
 use crate::app::WallmodApp;
-use gpui::*;
-use gpui_component::slider::{SliderEvent, SliderState};
-use gpui_component::{h_flex, v_flex, ActiveTheme, StyledExt};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    div, px, rgb, AnyElement, Context, Div, Entity, FontWeight, IntoElement, Render, Styled,
+    Subscription, Window,
+};
+use gpui_kit::base::{ColorPickerEvent, ColorPickerState};
+use gpui_kit::base::input::{InputEvent, InputState, TextareaState};
+use gpui_kit::base::slider::{SliderEvent, SliderState};
+use gpui_kit_material::theme::color as mcolor;
+use gpui_kit_material::color::ColorRole;
+
+fn h_flex() -> Div {
+    div().flex().flex_row().items_center()
+}
+
+fn v_flex() -> Div {
+    div().flex().flex_col()
+}
 
 pub struct WallmodView {
     pub app: WallmodApp,
@@ -25,25 +40,24 @@ pub struct WallmodView {
     pub palette_r_slider: Entity<SliderState>,
     pub palette_g_slider: Entity<SliderState>,
     pub palette_b_slider: Entity<SliderState>,
-    pub palette_hex_input: Entity<gpui_component::input::InputState>,
-    pub code_render_input: Entity<gpui_component::input::TextareaState>,
-    pub gradient_css_input: Entity<gpui_component::input::InputState>,
-    pub code_render_window_title_input: Entity<gpui_component::input::InputState>,
+    pub palette_hex_input: Entity<InputState>,
+    pub code_render_input: Entity<TextareaState>,
+    pub gradient_css_input: Entity<InputState>,
+    pub code_render_window_title_input: Entity<InputState>,
     pub code_render_window_blur_slider: Entity<SliderState>,
     pub code_render_window_opacity_slider: Entity<SliderState>,
-    pub gradient_stop_color_pickers: Vec<Entity<gpui_component::color_picker::ColorPickerState>>,
-    pub gradient_stop_pos_inputs: Vec<Entity<gpui_component::input::InputState>>,
-    pub bg_color_picker: Entity<gpui_component::color_picker::ColorPickerState>,
-    pub bg_gradient_c1_picker: Entity<gpui_component::color_picker::ColorPickerState>,
-    pub bg_gradient_c2_picker: Entity<gpui_component::color_picker::ColorPickerState>,
-    pub custom_palette_color_picker: Entity<gpui_component::color_picker::ColorPickerState>,
-    pub shader_inputs:
-        std::collections::HashMap<usize, [Entity<gpui_component::input::InputState>; 4]>,
+    pub gradient_stop_color_pickers: Vec<Entity<gpui_kit::base::ColorPickerState>>,
+    pub gradient_stop_pos_inputs: Vec<Entity<InputState>>,
+    pub bg_color_picker: Entity<gpui_kit::base::ColorPickerState>,
+    pub bg_gradient_c1_picker: Entity<gpui_kit::base::ColorPickerState>,
+    pub bg_gradient_c2_picker: Entity<gpui_kit::base::ColorPickerState>,
+    pub custom_palette_color_picker: Entity<gpui_kit::base::ColorPickerState>,
+    pub shader_inputs: std::collections::HashMap<usize, [Entity<InputState>; 4]>,
     pub subscriptions: Vec<Subscription>,
 }
 
 impl WallmodView {
-    pub fn new(window: &mut gpui::Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut gpui_kit::Window, cx: &mut Context<Self>) -> Self {
         let blur_slider = cx.new(|_| {
             SliderState::new()
                 .min(0.0)
@@ -280,12 +294,12 @@ impl WallmodView {
         .detach();
 
         let palette_hex_input = cx
-            .new(|cx| gpui_component::input::InputState::new(window, cx).default_value("#1A1A1A"));
+            .new(|cx| InputState::new(window, cx).default_value("#1A1A1A"));
 
         subscriptions.push(cx.subscribe(
             &palette_hex_input,
-            |this, _, event: &gpui_component::input::InputEvent, cx| {
-                if let gpui_component::input::InputEvent::Change = event {
+            |this, _, event: &InputEvent, cx| {
+                if let InputEvent::Change = event {
                     let text = this.palette_hex_input.read(cx).text().to_string();
                     if text.len() == 7 && text.starts_with('#') {
                         if let (Ok(r), Ok(g), Ok(b)) = (
@@ -315,16 +329,16 @@ impl WallmodView {
         ));
 
         let code_render_input = cx.new(|cx| {
-            gpui_component::input::TextareaState::new(window, cx)
+            TextareaState::new(window, cx)
                 .placeholder("Enter code here or select a file...")
         });
 
         let gradient_css_input = cx.new(|cx| {
-            gpui_component::input::InputState::new(window, cx)
+            InputState::new(window, cx)
                 .placeholder("e.g. linear-gradient(90deg, #ff0000 0%, #00ff00 100%)")
         });
         let code_render_window_title_input = cx.new(|cx| {
-            gpui_component::input::InputState::new(window, cx)
+            InputState::new(window, cx)
                 .placeholder("Window title (default: Language)")
         });
         let code_render_window_blur_slider = cx.new(|_| {
@@ -373,19 +387,19 @@ impl WallmodView {
 
         subscriptions.push(cx.subscribe(
             &code_render_input,
-            |_this, _, event: &gpui_component::input::InputEvent, _cx| {
-                if let gpui_component::input::InputEvent::Change = event {
+            |_this, _, event: &InputEvent, _cx| {
+                if let InputEvent::Change = event {
                     // Live preview disabled per user request
                 }
             },
         ));
 
         let bg_color_picker =
-            cx.new(|cx| gpui_component::color_picker::ColorPickerState::new(window, cx));
+            cx.new(|cx| ColorPickerState::new(window, cx));
         subscriptions.push(cx.subscribe(&bg_color_picker, |this, _, ev, cx| {
-            let gpui_component::color_picker::ColorPickerEvent::Change(hsla) = ev;
+            let ColorPickerEvent::Change(hsla) = ev;
             if let Some(color) = hsla {
-                let rgba = gpui::Rgba::from(*color);
+                let rgba = gpui_kit::Rgba::from(*color);
                 let r = (rgba.r * 255.0) as u8;
                 let g = (rgba.g * 255.0) as u8;
                 let b = (rgba.b * 255.0) as u8;
@@ -400,11 +414,11 @@ impl WallmodView {
         }));
 
         let bg_gradient_c1_picker =
-            cx.new(|cx| gpui_component::color_picker::ColorPickerState::new(window, cx));
+            cx.new(|cx| ColorPickerState::new(window, cx));
         subscriptions.push(cx.subscribe(&bg_gradient_c1_picker, |this, _, ev, cx| {
-            let gpui_component::color_picker::ColorPickerEvent::Change(hsla) = ev;
+            let ColorPickerEvent::Change(hsla) = ev;
             if let Some(color) = hsla {
-                let rgba = gpui::Rgba::from(*color);
+                let rgba = gpui_kit::Rgba::from(*color);
                 let r = (rgba.r * 255.0) as u8;
                 let g = (rgba.g * 255.0) as u8;
                 let b = (rgba.b * 255.0) as u8;
@@ -425,11 +439,11 @@ impl WallmodView {
         }));
 
         let bg_gradient_c2_picker =
-            cx.new(|cx| gpui_component::color_picker::ColorPickerState::new(window, cx));
+            cx.new(|cx| ColorPickerState::new(window, cx));
         subscriptions.push(cx.subscribe(&bg_gradient_c2_picker, |this, _, ev, cx| {
-            let gpui_component::color_picker::ColorPickerEvent::Change(hsla) = ev;
+            let ColorPickerEvent::Change(hsla) = ev;
             if let Some(color) = hsla {
-                let rgba = gpui::Rgba::from(*color);
+                let rgba = gpui_kit::Rgba::from(*color);
                 let r = (rgba.r * 255.0) as u8;
                 let g = (rgba.g * 255.0) as u8;
                 let b = (rgba.b * 255.0) as u8;
@@ -450,12 +464,12 @@ impl WallmodView {
         }));
 
         let custom_palette_color_picker =
-            cx.new(|cx| gpui_component::color_picker::ColorPickerState::new(window, cx));
+            cx.new(|cx| ColorPickerState::new(window, cx));
         subscriptions.push(
             cx.subscribe(&custom_palette_color_picker, |this, _, ev, cx| {
-                let gpui_component::color_picker::ColorPickerEvent::Change(hsla) = ev;
+                let ColorPickerEvent::Change(hsla) = ev;
                 if let Some(color) = hsla {
-                    let rgba = gpui::Rgba::from(*color);
+                    let rgba = gpui_kit::Rgba::from(*color);
                     if let Some(idx) = this.app.ui.selected_color_idx {
                         if let crate::app::state::ThemeSource::CustomPalette(_, ref mut colors) =
                             this.app.current_theme
@@ -543,7 +557,7 @@ impl WallmodView {
             },
             _ => hex_shades.join(", "),
         };
-        cx.write_to_clipboard(gpui::ClipboardItem::new_string(formatted.clone()));
+        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(formatted.clone()));
         self.app.state = crate::app::AppState::Notice(format!(
             "Copied {} format to clipboard!",
             format.to_uppercase()
@@ -706,7 +720,7 @@ impl WallmodView {
 
 fn render_floating_tracker(
     app: &crate::app::WallmodApp,
-    cx: &mut Context<WallmodView>,
+    _cx: &mut Context<WallmodView>,
 ) -> AnyElement {
     let (status_text, is_idle) = match &app.ui.processing_status {
         Some(msg) => (msg.clone(), false),
@@ -722,15 +736,10 @@ fn render_floating_tracker(
         },
     };
 
-    let bg_color = if is_idle {
-        gpui::Hsla {
-            h: 0.3,
-            s: 0.8,
-            l: 0.4,
-            a: 0.9,
-        }
+    let bg_color: gpui_kit::Rgba = if is_idle {
+        gpui_kit::rgba(0x4d9900e6)
     } else {
-        cx.theme().secondary
+        mcolor(ColorRole::SURFACE_CONTAINER)
     };
     div()
         .absolute()
@@ -741,13 +750,13 @@ fn render_floating_tracker(
         .rounded_xl()
         .bg(bg_color)
         .border_1()
-        .border_color(cx.theme().border)
+        .border_color(mcolor(ColorRole::OUTLINE_VARIANT))
         .shadow_lg()
         .child(
             v_flex()
                 .gap_2()
                 .items_center()
-                .child(div().text_sm().font_bold().child(if is_idle {
+                .child(div().text_sm().font_weight(FontWeight::BOLD).child(if is_idle {
                     "Pipeline Ready"
                 } else {
                     "Pipeline Running"
@@ -756,9 +765,9 @@ fn render_floating_tracker(
                     div()
                         .text_xs()
                         .text_color(if is_idle {
-                            gpui::black()
+                            gpui_kit::rgba(0x000000ff)
                         } else {
-                            cx.theme().muted_foreground
+                            mcolor(ColorRole::ON_SURFACE_VARIANT)
                         })
                         .child(status_text),
                 ),
@@ -768,7 +777,7 @@ fn render_floating_tracker(
 
 fn render_floating_stats(
     app: &crate::app::WallmodApp,
-    cx: &mut Context<WallmodView>,
+    _cx: &mut Context<WallmodView>,
 ) -> AnyElement {
     let avg_cpu = if app.sys_cpu_threads.is_empty() {
         0.0
@@ -786,14 +795,14 @@ fn render_floating_stats(
                 .child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().muted_foreground)
+                        .text_color(mcolor(ColorRole::ON_SURFACE_VARIANT))
                         .child("FPS"),
                 )
                 .child(
                     div()
                         .text_xs()
-                        .font_bold()
-                        .text_color(gpui::rgb(0x22c55e))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(rgb(0x22c55e))
                         .child(format!("{:.0}", app.current_fps)),
                 )
                 .into_any_element(),
@@ -808,14 +817,14 @@ fn render_floating_stats(
                 .child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().muted_foreground)
+                        .text_color(mcolor(ColorRole::ON_SURFACE_VARIANT))
                         .child("RAM"),
                 )
                 .child(
                     div()
                         .text_xs()
-                        .font_bold()
-                        .text_color(cx.theme().primary)
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(mcolor(ColorRole::PRIMARY))
                         .child(format!("{:.1}%", app.sys_ram_percent)),
                 )
                 .into_any_element(),
@@ -830,14 +839,14 @@ fn render_floating_stats(
                 .child(
                     div()
                         .text_xs()
-                        .text_color(cx.theme().muted_foreground)
+                        .text_color(mcolor(ColorRole::ON_SURFACE_VARIANT))
                         .child("CPU (Avg)"),
                 )
                 .child(
                     div()
                         .text_xs()
-                        .font_bold()
-                        .text_color(cx.theme().primary)
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(mcolor(ColorRole::PRIMARY))
                         .child(format!("{:.0}%", avg_cpu)),
                 )
                 .into_any_element(),
@@ -847,7 +856,7 @@ fn render_floating_stats(
         items.push(
             div()
                 .text_xs()
-                .text_color(cx.theme().muted_foreground)
+                .text_color(mcolor(ColorRole::ON_SURFACE_VARIANT))
                 .child("No stats enabled")
                 .into_any_element(),
         );
@@ -863,9 +872,9 @@ fn render_floating_stats(
         .flex_col()
         .min_w(px(130.0))
         .rounded_xl()
-        .bg(cx.theme().secondary.opacity(0.80))
+        .bg(mcolor(ColorRole::SURFACE_CONTAINER).opacity(0.80))
         .border_1()
-        .border_color(cx.theme().border.opacity(0.4))
+        .border_color(mcolor(ColorRole::OUTLINE_VARIANT).opacity(0.4))
         .shadow_2xl()
         .child(
             h_flex()
@@ -873,19 +882,19 @@ fn render_floating_stats(
                 .items_center()
                 .pb_1()
                 .border_b_1()
-                .border_color(cx.theme().border.opacity(0.5))
+                .border_color(mcolor(ColorRole::OUTLINE_VARIANT).opacity(0.5))
                 .child(
                     div()
                         .text_xs()
-                        .font_bold()
-                        .text_color(cx.theme().foreground)
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(mcolor(ColorRole::ON_SURFACE))
                         .child("SYSTEM STATS"),
                 )
                 .child(
-                    gpui::svg()
+                    gpui_kit::svg()
                         .path("monitor.svg")
                         .size_3()
-                        .text_color(cx.theme().primary),
+                        .text_color(mcolor(ColorRole::PRIMARY)),
                 ),
         )
         .children(items)
@@ -895,27 +904,27 @@ fn render_floating_stats(
 impl Render for WallmodView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.app.record_frame();
+        let hide_sidebar = matches!(
+            self.app.ui.sidebar_tab,
+            crate::app::SidebarTab::ThemeAlbum
+                | crate::app::SidebarTab::ThemeEngine
+                | crate::app::SidebarTab::FavoriteColors
+        );
         div()
             .size_full()
             .relative()
             .child(
                 v_flex()
                     .size_full()
-                    .bg(cx.theme().background)
-                    .text_color(cx.theme().foreground)
+                    .bg(mcolor(ColorRole::SURFACE))
+                    .text_color(mcolor(ColorRole::ON_SURFACE))
                     .child(header::render_header(self, cx))
                     .child(
                         h_flex()
                             .flex_1()
                             .w_full()
                             .overflow_hidden()
-                            .children(
-                                if self.app.ui.sidebar_tab == crate::app::SidebarTab::Gowall {
-                                    None
-                                } else {
-                                    Some(sidebar::render_sidebar(self, cx))
-                                },
-                            )
+                            .when(!hide_sidebar, |this| this.child(sidebar::render_sidebar(self, cx)))
                             .child(workspace::render_workspace(self, window, cx)),
                     ),
             )

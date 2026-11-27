@@ -86,9 +86,9 @@ pub enum WorkspaceView {
     PaletteEditor,
     FavoriteColors,
     Albums,
-    Gowall,
     CodeRender,
     ThemeAlbum,
+    ThemeEngine,
 }
 
 impl WorkspaceView {
@@ -100,9 +100,9 @@ impl WorkspaceView {
         WorkspaceView::ExtractColor,
         WorkspaceView::PaletteEditor,
         WorkspaceView::Albums,
-        WorkspaceView::Gowall,
         WorkspaceView::CodeRender,
         WorkspaceView::ThemeAlbum,
+        WorkspaceView::ThemeEngine,
     ];
 }
 
@@ -117,9 +117,9 @@ impl std::fmt::Display for WorkspaceView {
             WorkspaceView::PaletteEditor => write!(f, "Edit Palette"),
             WorkspaceView::FavoriteColors => write!(f, "Favorite Colors"),
             WorkspaceView::Albums => write!(f, "Albums"),
-            WorkspaceView::Gowall => write!(f, "Gowall GUI"),
             WorkspaceView::CodeRender => write!(f, "Code Render Engine"),
             WorkspaceView::ThemeAlbum => write!(f, "Theme Album"),
+            WorkspaceView::ThemeEngine => write!(f, "Material Theme"),
         }
     }
 }
@@ -194,7 +194,6 @@ pub enum PipelineOp {
     Photoshop(crate::modules::photoshop::PhotoshopParams),
     Dither,
     PixelSort,
-    Gowall(crate::app::gowall_state::GowallTool, String),
     Shader(String, [f32; 4]),
 }
 
@@ -215,7 +214,6 @@ impl PipelineOp {
             ),
             Self::Dither => "Floyd-Steinberg Dither".to_string(),
             Self::PixelSort => "Luminance Pixel Sort".to_string(),
-            Self::Gowall(tool, param) => format!("Gowall {:?} ({})", tool, param),
             Self::Shader(name, p) => format!(
                 "WGSL Shader: {} (Params: {:.2}, {:.2}, {:.2}, {:.2})",
                 name, p[0], p[1], p[2], p[3]
@@ -241,7 +239,6 @@ impl PipelineOp {
             },
             Self::Dither => "dither".to_string(),
             Self::PixelSort => "pixelsort".to_string(),
-            Self::Gowall(tool, param) => format!("gowall:{:?}:{}", tool, param),
             Self::Shader(name, p) => format!("shader:{}:{}:{}:{}:{}", name, p[0], p[1], p[2], p[3]),
         }
     }
@@ -289,27 +286,6 @@ impl PipelineOp {
             },
             "dither" => Some(Self::Dither),
             "pixelsort" => Some(Self::PixelSort),
-            "gowall" => {
-                let p: Vec<&str> = code.splitn(3, ':').collect();
-                if p.len() >= 3 {
-                    // Quick parse of GowallTool from debug string
-                    let tool = match p[1] {
-                        "Recolor" => crate::app::gowall_state::GowallTool::Recolor,
-                        "Effects" => crate::app::gowall_state::GowallTool::Effects,
-                        "Compress" => crate::app::gowall_state::GowallTool::Compress,
-                        "Ocr" => crate::app::gowall_state::GowallTool::Ocr,
-                        "Upscale" => crate::app::gowall_state::GowallTool::Upscale,
-                        "PixelArt" => crate::app::gowall_state::GowallTool::PixelArt,
-                        "ReplaceColor" => crate::app::gowall_state::GowallTool::ReplaceColor,
-                        "Extract" => crate::app::gowall_state::GowallTool::Extract,
-                        "Resize" => crate::app::gowall_state::GowallTool::Resize,
-                        _ => crate::app::gowall_state::GowallTool::Effects,
-                    };
-                    Some(Self::Gowall(tool, p[2].to_string()))
-                } else {
-                    None
-                }
-            },
             "shader" => {
                 let p: Vec<&str> = code.split(':').collect();
                 if p.len() >= 2 {
@@ -434,8 +410,8 @@ pub enum SidebarTab {
     ToolsExt,
     Settings,
     CodeRender,
-    Gowall,
     ThemeAlbum,
+    ThemeEngine,
 }
 
 impl SidebarTab {
@@ -448,8 +424,8 @@ impl SidebarTab {
         SidebarTab::ToolsExt,
         SidebarTab::Settings,
         SidebarTab::CodeRender,
-        SidebarTab::Gowall,
         SidebarTab::ThemeAlbum,
+        SidebarTab::ThemeEngine,
     ];
 }
 
@@ -464,8 +440,8 @@ impl std::fmt::Display for SidebarTab {
             SidebarTab::ToolsExt => write!(f, "AI & Tools"),
             SidebarTab::Settings => write!(f, "Settings"),
             SidebarTab::CodeRender => write!(f, "Code Render"),
-            SidebarTab::Gowall => write!(f, "Gowall GUI"),
             SidebarTab::ThemeAlbum => write!(f, "Theme Album"),
+            SidebarTab::ThemeEngine => write!(f, "Material Theme"),
         }
     }
 }

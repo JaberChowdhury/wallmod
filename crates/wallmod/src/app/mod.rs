@@ -1,8 +1,8 @@
 //! Core Business Model for wallmod. Fully decoupled from GUI framework.
 
-pub mod gowall_state;
 pub mod helpers;
 pub mod state;
+pub mod theme_engine;
 
 pub use state::*;
 
@@ -118,7 +118,6 @@ pub struct WallmodApp {
     pub saved_colors: Vec<String>,
     pub preset_name_input: String,
     pub extraction_algo: usize,
-    pub gowall_state: crate::app::gowall_state::GowallState,
     pub code_render_language: String,
     pub code_render_theme: String,
     pub code_render_bg_color: String,
@@ -149,6 +148,8 @@ pub struct WallmodApp {
     pub code_render_editor_bg_style: String,
 
     pub code_render_preview: Option<PathBuf>,
+
+    pub theme_engine: crate::app::theme_engine::ThemeEngine,
 }
 
 impl Default for WallmodApp {
@@ -230,7 +231,6 @@ impl WallmodApp {
             saved_colors: Vec::new(),
             preset_name_input: String::new(),
             extraction_algo: 0,
-            gowall_state: crate::app::gowall_state::GowallState::new(),
             code_render_language: "rust".to_string(),
             code_render_theme: "Dracula".to_string(),
             code_render_bg_color: "#abb8c3".to_string(),
@@ -258,6 +258,8 @@ impl WallmodApp {
             code_render_shadow_offset_y: 0,
             code_render_editor_bg_style: "Solid".to_string(),
             code_render_preview: None,
+
+            theme_engine: crate::app::theme_engine::ThemeEngine::default(),
         }
     }
 
@@ -501,69 +503,6 @@ impl WallmodApp {
                     crate::app::state::PipelineOp::PixelSort => {
                         current_dyn = backend::pixel_sort::apply_pixel_sort(&current_dyn);
                     },
-                    crate::app::state::PipelineOp::Gowall(tool, params) => {
-                        let temp_in = std::env::temp_dir().join("wallmod_gowall_pipe_in.png");
-                        let temp_out = std::env::temp_dir().join("wallmod_gowall_pipe_out.png");
-                        let _ = current_dyn.save(&temp_in);
-
-                        let mut args = vec![];
-                        match tool {
-                            crate::app::gowall_state::GowallTool::Recolor => {
-                                args.push("convert".to_string());
-                                args.push(temp_in.to_string_lossy().to_string());
-                                args.push("-t".to_string());
-                                args.push(params.clone());
-                            },
-                            crate::app::gowall_state::GowallTool::Effects => {
-                                let mut parts: Vec<String> =
-                                    params.split_whitespace().map(|s| s.to_string()).collect();
-                                args.append(&mut parts);
-                                args.push(temp_in.to_string_lossy().to_string());
-                            },
-                            crate::app::gowall_state::GowallTool::Upscale => {
-                                args.push("upscale".to_string());
-                                args.push(temp_in.to_string_lossy().to_string());
-                                args.push("-s".to_string());
-                                args.push("2".to_string());
-                            },
-                            crate::app::gowall_state::GowallTool::PixelArt => {
-                                args.push("pixelate".to_string());
-                                args.push(temp_in.to_string_lossy().to_string());
-                                args.push("-s".to_string());
-                                args.push("15".to_string());
-                            },
-                            crate::app::gowall_state::GowallTool::ReplaceColor => {
-                                args.push("bg".to_string());
-                                args.push("remove".to_string());
-                                args.push(temp_in.to_string_lossy().to_string());
-                            },
-                            crate::app::gowall_state::GowallTool::Resize => {
-                                args.push("resize".to_string());
-                                args.push(temp_in.to_string_lossy().to_string());
-                                args.push("-d".to_string());
-                                args.push(params.clone());
-                            },
-                            _ => {},
-                        }
-
-                        if !args.is_empty() {
-                            args.push("--output".to_string());
-                            args.push(temp_out.to_string_lossy().to_string());
-                            args.push("--preview".to_string());
-                            args.push("false".to_string());
-                            args.push("--yes".to_string());
-
-                            let mut exe_path = std::env::current_exe().unwrap_or_default();
-                            exe_path.pop();
-                            let gowall_bin = exe_path.join("gowall");
-
-                            let _ = std::process::Command::new(&gowall_bin).args(&args).output();
-
-                            if let Ok(new_img) = image::open(&temp_out) {
-                                current_dyn = new_img;
-                            }
-                        }
-                    },
                     crate::app::state::PipelineOp::Shader(name, params) => {
                         if let Some(shader_source) = backend::shaders::get_shader(name) {
                             let rgba = current_dyn.to_rgba8();
@@ -746,7 +685,7 @@ impl WallmodApp {
         self.run_processing()
     }
 
-    pub fn generate_theme_album(&mut self, cx: &mut gpui::Context<WallmodView>) {
+    pub fn generate_theme_album(&mut self, cx: &mut gpui_kit::Context<WallmodView>) {
         if self.base_image_dyn.is_none() {
             return;
         }

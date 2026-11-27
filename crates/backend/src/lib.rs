@@ -3,7 +3,6 @@ pub mod cache;
 pub mod dither;
 pub mod error;
 pub mod exporter;
-pub mod gowall_cli;
 pub mod pixel_sort;
 pub mod runtime;
 pub mod seam_carve;

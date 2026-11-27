@@ -3,14 +3,14 @@ name = "wallmod"
 version = "0.1.4"
 edition = "2021"
 authors = ["JaberChowdhury <jaberhc2002@gmail.com>"]
-description = "Wallpaper Theme Changer - A production-ready desktop Linux image customization application built with GPUI and gpui-component."
+description = "Wallpaper Theme Changer - A production-ready desktop Linux image customization application built with GPUI Kit and gpui-kit-material."
 
 [dependencies]
 backend = { path = "../backend" }
-ui = { path = "../ui" }
+ui_kit = { package = "ui", path = "../ui" }
 chrono = "0.4.45"
-gpui.workspace = true
-gpui_platform.workspace = true
+gpui-kit.workspace = true
+gpui-kit-material.workspace = true
 gpui-component.workspace = true
 image = { version = "0.25", features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "tga", "ico", "hdr", "exr", "qoi", "pnm", "avif"] }
 kmeans_colors = "0.7.1"

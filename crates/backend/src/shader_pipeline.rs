@@ -136,6 +136,7 @@ pub async fn run_compute_shader(
         layout: Some(&pipeline_layout),
         module: &shader,
         entry_point: "main",
+        compilation_options: wgpu::PipelineCompilationOptions::default(),
     });
 
     // Encode commands
